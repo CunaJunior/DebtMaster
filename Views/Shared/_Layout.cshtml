@@ -1,51 +1,27 @@
-﻿@using Microsoft.EntityFrameworkCore
-@inject Analise.Helper.ISessao SessaoUsuario
-@inject Analise.Data.BancoContext _context
+﻿@inject Analise.Helper.ISessao SessaoUsuario
 
 <!DOCTYPE html>
 @{
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
 
     // Obter os dados do utilizador autenticado
     var usuario = SessaoUsuario.BuscarSessaoDoUsuario();
 
-    string nomeUtilizador = usuario?.Login ?? "Administrador";
+    string nomeUtilizador = usuario?.Nome ?? usuario?.Login ?? "Administrador";
 
     string primeiraLetra = !string.IsNullOrEmpty(nomeUtilizador)
         ? nomeUtilizador.Substring(0, 1).ToUpper()
         : "A";
 
-    // Obter o ID da agência associado ao utilizador
-    var agenciaId = usuario?.AgenciaId;
-
-    // Nome apresentado no menu lateral
-    string agenciaUtilizador = "Agência não identificada";
-
-    if (agenciaId != null)
-    {
-        var agencia = await _context.Agencias
-            .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.Id == agenciaId);
-
-        agenciaUtilizador = agencia?.Nome ?? "Agência não identificada";
-    }
-
-    // --- VERIFICAÇÃO POR DATA ATUAL DO SERVIDOR (GMT+2) ---
     DateTime dataHojeServidor = DateTime.UtcNow.AddHours(2).Date;
-    bool diaFechado = false;
-
-    if (_context.FechosDiariosRegistos != null)
-    {
-        diaFechado = await _context.FechosDiariosRegistos
-            .AsNoTracking()
-            .AnyAsync(r => r.DataReferencia.Date == dataHojeServidor && r.Fechado);
-    }
+    int totalLembretes = (int)(ViewBag.TotalNotificacoesHoje ?? 0);
 }
 <html lang="pt">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - CredMaster</title>
+    <title>@ViewData["Title"] - Gestão de Dívidas</title>
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" />
@@ -53,29 +29,30 @@
 
     <style>
             :root {
-                --sg-green: #079b62;
-                --sg-green-dark: #08784f;
-                --sg-bg: #f5f7fb;
-                --sg-text: #172b4d;
-                --sg-muted: #718096;
-                --sg-border: #e8edf3;
+                --gd-navy: #132644;
+                --gd-navy-dark: #0d1b32;
+                --gd-blue-active: #1d70e8;
+                --gd-green: #079b62;
+                --gd-bg: #f4f7fb;
+                --gd-text: #172b4d;
+                --gd-muted: #64748b;
+                --gd-border: #e2e8f0;
             }
 
             body {
-                background-color: var(--sg-bg);
-                color: var(--sg-text);
+                background-color: var(--gd-bg);
+                color: var(--gd-text);
                 font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
                 margin: 0;
                 padding: 0;
             }
 
-            /* SIDEBAR FIXA COM TRANSIÇÃO */
-            .sg-sidebar {
-                width: 245px;
-                min-height: 100vh;
-                background: #fff;
-                border-right: 1px solid var(--sg-border);
-                padding: 24px 18px;
+            /* SIDEBAR AZUL-MARINHO FIXA */
+            .gd-sidebar {
+                width: 255px;
+                background: var(--gd-navy);
+                color: #cbd5e1;
+                padding: 20px 14px;
                 position: fixed;
                 left: 0;
                 top: 70px;
@@ -85,53 +62,91 @@
                 display: flex;
                 flex-direction: column;
                 justify-content: space-between;
-                transition: transform 0.3s ease;
+                transition: transform 0.28s ease;
             }
 
-            /* ESTADO RECOLHIDO DA SIDEBAR */
-            body.sidebar-collapsed .sg-sidebar {
+            body.sidebar-collapsed .gd-sidebar {
                 transform: translateX(-100%);
             }
 
-            .sg-brand {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                text-decoration: none;
+            .gd-sidebar-header {
+                text-align: center;
+                padding-bottom: 16px;
+                margin-bottom: 14px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
             }
 
-            .sg-nav-link {
+            .gd-nav-link {
                 display: flex;
                 align-items: center;
-                gap: 13px;
-                padding: 13px 14px;
-                border-radius: 9px;
+                justify-content: space-between;
+                padding: 11px 14px;
+                border-radius: 10px;
                 text-decoration: none;
-                color: #24415f;
-                font-weight: 600;
-                transition: .2s;
+                color: #cbd5e1;
+                font-weight: 500;
                 font-size: 14px;
+                transition: all 0.2s ease;
                 white-space: nowrap;
             }
 
-                .sg-nav-link i {
-                    width: 21px;
-                    text-align: center;
-                    font-size: 17px;
+            .gd-nav-link-left {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+
+            .gd-nav-link i {
+                width: 20px;
+                text-align: center;
+                font-size: 16px;
+                color: #94a3b8;
+            }
+
+            .gd-nav-link:hover {
+                color: #fff;
+                background: rgba(255, 255, 255, 0.08);
+            }
+
+                .gd-nav-link:hover i,
+                .gd-nav-link.active i {
+                    color: #fff;
                 }
 
-                .sg-nav-link:hover,
-                .sg-nav-link.active {
-                    color: #fff !important;
-                    background: var(--sg-green) !important;
-                }
+            .gd-nav-link.active {
+                color: #fff !important;
+                background: var(--gd-blue-active) !important;
+                font-weight: 600;
+                box-shadow: 0 4px 10px rgba(29, 112, 232, 0.35);
+            }
+
+            .gd-quote-box {
+                border-top: 1px solid rgba(255, 255, 255, 0.1);
+                padding-top: 14px;
+                margin-top: 14px;
+                text-align: center;
+            }
+
+            .gd-quote-text {
+                font-style: italic;
+                font-size: 12.5px;
+                color: #e2e8f0;
+                line-height: 1.45;
+            }
+
+            .gd-quote-line {
+                width: 85px;
+                height: 2px;
+                background: linear-gradient(90deg, transparent, #f59e0b, transparent);
+                margin: 8px auto 0;
+            }
 
             /* TOPBAR FIXA */
-            .sg-topbar {
-                min-height: 68px;
-                padding: 14px 27px;
+            .gd-topbar {
+                height: 70px;
+                padding: 0 24px;
                 background: #fff;
-                border-bottom: 1px solid var(--sg-border);
+                border-bottom: 1px solid var(--gd-border);
                 display: flex;
                 justify-content: space-between;
                 align-items: center;
@@ -140,21 +155,31 @@
                 top: 0;
                 left: 0;
                 width: 100%;
-                height: 70px;
                 z-index: 1040;
             }
 
-            /* CONTAINER PRINCIPAL COM TRANSIÇÃO DE MARGEM */
-            .sg-main-wrapper {
-                margin-left: 245px;
-                margin-top: 70px;
-                padding: 27px;
-                min-height: calc(100vh - 70px);
-                transition: margin-left 0.3s ease;
+            .gd-brand-title {
+                font-weight: 700;
+                font-size: 17px;
+                color: var(--gd-text);
+                line-height: 1.1;
             }
 
-            /* EXPANDIR CONTEÚDO QUANDO A SIDEBAR ESTIVER FECHADA */
-            body.sidebar-collapsed .sg-main-wrapper {
+            .gd-brand-subtitle {
+                font-size: 11px;
+                color: var(--gd-muted);
+            }
+
+            /* CONTAINER PRINCIPAL */
+            .gd-main-wrapper {
+                margin-left: 255px;
+                margin-top: 70px;
+                padding: 24px 28px;
+                min-height: calc(100vh - 70px);
+                transition: margin-left 0.28s ease;
+            }
+
+            body.sidebar-collapsed .gd-main-wrapper {
                 margin-left: 0;
             }
 
@@ -165,7 +190,7 @@
                 left: 0;
                 width: 100vw;
                 height: 100vh;
-                background: rgba(255,255,255,0.7);
+                background: rgba(255, 255, 255, 0.7);
                 z-index: 9998;
             }
 
@@ -181,10 +206,10 @@
             .spinner {
                 width: 40px;
                 height: 40px;
-                border: 4px solid #f3f3f3;
-                border-top: 4px solid var(--sg-green);
+                border: 4px solid #e2e8f0;
+                border-top: 4px solid var(--gd-blue-active);
                 border-radius: 50%;
-                animation: spin 1s linear infinite;
+                animation: spin 0.9s linear infinite;
                 margin: 0 auto 10px;
             }
 
@@ -200,7 +225,7 @@
     </style>
     @RenderSection("Styles", required: false)
 </head>
-<body class="sidebar-collapsed">
+<body>
 
     <div id="global-loader" style="display:none;">
         <div class="loader-backdrop"></div>
@@ -211,32 +236,44 @@
     </div>
 
     <!-- TOPO SUPERIOR -->
-    <header class="sg-topbar">
+    <header class="gd-topbar">
         <div class="d-flex align-items-center gap-3">
-            <!-- BOTÃO PARA ESCONDER / MOSTRAR A BARRA LATERAL -->
-            <button class="btn btn-light rounded-circle p-2 border-0 shadow-sm" type="button" id="sidebarToggle" title="Alternar Menu Lateral" style="width: 38px; height: 38px;">
-                <i class="fa-solid fa-bars text-secondary"></i>
+            <button class="btn btn-light rounded-2 border-0" type="button" id="sidebarToggle" title="Alternar Menu Lateral" style="width: 38px; height: 38px;">
+                <i class="fa-solid fa-bars text-dark"></i>
             </button>
 
-            <!-- LOGOTIPO OFICIAL DA EMPRESA -->
-            <a asp-controller="Home" asp-action="Index" class="sg-brand" id="logoBrand">
-                <img src="~/images/logo.png" alt="Cash Pronto" style="max-height: 38px; width: auto;" />
+            <a asp-controller="Home" asp-action="Index" class="text-decoration-none d-flex align-items-center gap-2" id="logoBrand">
+                <div class="rounded-3 d-flex align-items-center justify-content-center text-white" style="width: 38px; height: 38px; background: var(--gd-navy);">
+                    <i class="fa-solid fa-handshake"></i>
+                </div>
+                <div>                 
+                    <div class="gd-brand-title">Bem-vindo ao seu sistema de gestão de dívidas.</div>
+                </div>
             </a>
         </div>
 
         <div class="d-flex align-items-center gap-3">
+            <div class="d-none d-md-flex align-items-center gap-2 text-secondary small fw-semibold pe-2 border-end">
+                <i class="fa-regular fa-calendar"></i>
+                <span>@dataHojeServidor.ToString("dd/MM/yyyy")</span>
+            </div>
+
+            <!-- NOTIFICAÇÕES / LEMBRETES -->
             <div class="dropdown">
-                <button class="btn btn-light position-relative rounded-circle p-2" type="button" id="dropdownNotificacoes" data-bs-toggle="dropdown" aria-expanded="false" title="Notificações">
+                <button class="btn btn-light position-relative rounded-circle p-2" type="button" id="dropdownNotificacoes" data-bs-toggle="dropdown" aria-expanded="false" title="Lembretes">
                     <i class="fa-regular fa-bell"></i>
-                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-success" style="font-size: 8px;">
-                        @(ViewBag.TotalNotificacoesHoje ?? 0)
-                    </span>
+                    @if (totalLembretes > 0)
+                    {
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 9px;">
+                            @totalLembretes
+                        </span>
+                    }
                 </button>
 
                 <ul class="dropdown-menu dropdown-menu-end shadow border-0 py-2" aria-labelledby="dropdownNotificacoes" style="width: 320px; max-height: 400px; overflow-y: auto;">
                     <li class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
-                        <span class="fw-bold text-dark small">Prestações a Vencer Hoje</span>
-                        <span class="badge bg-success rounded-pill">@(ViewBag.TotalNotificacoesHoje ?? 0)</span>
+                        <span class="fw-bold text-dark small">Lembretes de Vencimento</span>
+                        <span class="badge bg-danger rounded-pill">@totalLembretes</span>
                     </li>
 
                     @{
@@ -251,10 +288,10 @@
                                 <a class="dropdown-item py-2 text-wrap small border-bottom" asp-controller="Pedido" asp-action="Pagamento" asp-route-id="@item.PedidoId">
                                     <div class="fw-bold text-dark">
                                         <i class="fa-solid fa-triangle-exclamation text-warning me-1"></i>
-                                        @(item.Pedido?.Entidade?.Nome ?? "Cliente")
+                                        @(item.Pedido?.Entidade?.Nome ?? "Credor")
                                     </div>
                                     <div class="text-muted" style="font-size: 11px;">
-                                        Prestação #@item.NR | Valor: <strong>MT @((item.PrincipalPorPagar + item.JuroPorPagar).ToString("N2"))</strong>
+                                        Prestação #@item.NR | Valor: <strong>MT @Math.Max(0m, item.TotalPorPagar).ToString("N2")</strong>
                                     </div>
                                 </a>
                             </li>
@@ -263,120 +300,93 @@
                     else
                     {
                         <li class="text-center py-3 text-muted small">
-                            Nenhuma prestação vence hoje.
+                            Sem lembretes urgentes para hoje.
                         </li>
                     }
                 </ul>
             </div>
+
+            <!-- PERFIL DO UTILIZADOR -->
             <div class="d-flex align-items-center gap-2">
-                <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px; font-size: 13px;">
+                <div class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold" style="width: 34px; height: 34px; font-size: 13px; background: var(--gd-navy);">
                     @primeiraLetra
                 </div>
                 <span class="small fw-semibold d-none d-md-inline text-dark">@nomeUtilizador</span>
-                <i class="fa-solid fa-chevron-down small text-muted"></i>
             </div>
         </div>
     </header>
 
     <!-- MENU LATERAL -->
-    <aside class="sg-sidebar">
+    <aside class="gd-sidebar">
         <div>
+            <div class="gd-sidebar-header">
+                <div class="text-white fw-bold fs-5">Gestão de Dívidas</div>
+                <div class="small" style="color: #94a3b8; font-size: 11.5px;">Controle. Negocie. Quite.</div>
+            </div>
+
             <nav class="d-flex flex-column gap-1">
-                @if (diaFechado)
-                {
-                    <!-- MENU RESTRITO APÓS O FECHO DO DIA -->
-                    <a asp-controller="Home" asp-action="Index" class="sg-nav-link @(currentController == "Painel" || currentController == "Home" ? "active" : "")">
-                        <i class="fa-solid fa-house fa-fw"></i> Painel
-                    </a>
+                <a asp-controller="Home" asp-action="Index" class="gd-nav-link @(currentController == "Home" ? "active" : "")">
+                    <span class="gd-nav-link-left"><i class="fa-solid fa-house"></i> Painel Inicial</span>
+                </a>
 
-                    @if (usuario != null && (usuario.Perfil == Analise.Enuns.PerfilEnum.Admin || usuario.Perfil == Analise.Enuns.PerfilEnum.Super || usuario.Perfil == Analise.Enuns.PerfilEnum.Gerente))
+                <a asp-controller="Pedido" asp-action="Ver" class="gd-nav-link @(currentController == "Pedido" && currentAction != "Pagamento" ? "active" : "")">
+                    <span class="gd-nav-link-left"><i class="fa-solid fa-coins"></i> Minhas Dívidas</span>
+                </a>
+
+                <a asp-controller="Entidade" asp-action="Ver" class="gd-nav-link @(currentController == "Entidade" ? "active" : "")">
+                    <span class="gd-nav-link-left"><i class="fa-solid fa-users"></i> Credores</span>
+                </a>
+
+                <a asp-controller="Pedido" asp-action="Ver" class="gd-nav-link @(currentController == "Pedido" && currentAction == "Pagamento" ? "active" : "")">
+                    <span class="gd-nav-link-left"><i class="fa-regular fa-credit-card"></i> Pagamentos</span>
+                </a>
+
+                <a asp-controller="Relatorio" asp-action="Index" class="gd-nav-link @(currentController == "Relatorio" ? "active" : "")">
+                    <span class="gd-nav-link-left"><i class="fa-solid fa-chart-column"></i> Relatórios</span>
+                </a>
+
+                <a asp-controller="Pedido" asp-action="Ver" class="gd-nav-link">
+                    <span class="gd-nav-link-left"><i class="fa-regular fa-bell"></i> Lembretes</span>
+                    @if (totalLembretes > 0)
                     {
-                        <a asp-controller="FechoDiario" asp-action="Index" class="sg-nav-link @(currentController == "Index" ? "active" : "")">
-                            <i class="fa-solid fa-file-invoice-dollar fa-fw"></i> Fecho do dia
-                        </a>
+                        <span class="badge rounded-pill bg-danger">@totalLembretes</span>
                     }
+                </a>
 
-                    <a asp-controller="Simulador" asp-action="Index" class="sg-nav-link @(currentController == "Simulador" ? "active" : "")">
-                        <i class="fa-solid fa-calculator fa-fw"></i> Simulador
-                    </a>
-                    <a asp-controller="Relatorio" asp-action="Index" class="sg-nav-link @(currentController == "Relatorio" ? "active" : "")">
-                        <i class="fa-solid fa-chart-pie fa-fw"></i> Relatórios
+                @if (usuario != null && usuario.Perfil == Analise.Enuns.PerfilEnum.Admin)
+                {
+                    <a asp-controller="Usuario" asp-action="Criar" class="gd-nav-link @(currentController == "Usuario" ? "active" : "")">
+                        <span class="gd-nav-link-left"><i class="fa-solid fa-user-shield"></i> Utilizadores</span>
                     </a>
                 }
-                else
-                {
-                    <!-- MENU COMPLETO ANTES DO FECHO -->
-                    <a asp-controller="Home" asp-action="Index" class="sg-nav-link @(currentController == "Painel" || currentController == "Home" ? "active" : "")">
-                        <i class="fa-solid fa-house fa-fw"></i> Painel
-                    </a>
-                    <a asp-controller="Simulador" asp-action="Index" class="sg-nav-link @(currentController == "Simulador" ? "active" : "")">
-                        <i class="fa-solid fa-calculator fa-fw"></i> Simulador
-                    </a>
-                    <a asp-controller="Entidade" asp-action="Ver" class="sg-nav-link @(currentController == "Entidade" ? "active" : "")">
-                        <i class="fa-solid fa-user fa-fw"></i> Entidades
-                    </a>
-                    <a asp-controller="Pedido" asp-action="Ver" class="sg-nav-link @(currentController == "Pedido" ? "active" : "")">
-                        <i class="fa-solid fa-credit-card fa-fw"></i> Créditos
-                    </a>
-                    <a asp-controller="Despesa" asp-action="Index" class="sg-nav-link @(currentController == "Despesa" ? "active" : "")">
-                        <i class="fa-solid fa-receipt fa-fw"></i> Despesas
-                    </a>
-                    <a asp-controller="Conta" asp-action="Ver" class="sg-nav-link @(currentController == "Conta" ? "active" : "")">
-                        <i class="fa-solid fa-chart-line fa-fw"></i> Contas
-                    </a>
-                    <a asp-controller="Relatorio" asp-action="Index" class="sg-nav-link @(currentController == "Relatorio" ? "active" : "")">
-                        <i class="fa-solid fa-chart-pie fa-fw"></i> Relatórios
-                    </a>
 
-                    @if (usuario != null && (usuario.Perfil == Analise.Enuns.PerfilEnum.Admin || usuario.Perfil == Analise.Enuns.PerfilEnum.Super || usuario.Perfil == Analise.Enuns.PerfilEnum.Gerente))
-                    {
-                        @if (usuario.Perfil == Analise.Enuns.PerfilEnum.Admin)
-                        {
-                            <a asp-controller="Usuario" asp-action="Criar" class="sg-nav-link @(currentController == "Usuario" ? "active" : "")">
-                                <i class="fa-solid fa-users fa-fw"></i> Usuários
-                            </a>
-                            <a asp-controller="AlterarSenha" asp-action="Index" class="sg-nav-link @(currentController == "AlterarSenha" ? "active" : "")">
-                                <i class="fa-solid fa-key fa-fw"></i> Alterar Senha
-                            </a>
-                        }
+                <a asp-controller="Home" asp-action="Ajuda" class="gd-nav-link mt-1">
+                    <span class="gd-nav-link-left"><i class="fa-regular fa-circle-question"></i> Ajuda</span>
+                </a>
 
-                        <a asp-controller="FechoDiario" asp-action="Index" class="sg-nav-link @(currentController == "Index" ? "active" : "")">
-                            <i class="fa-solid fa-file-invoice-dollar fa-fw"></i> Fecho do dia
-                        </a>
-                    }
-
-                    
-                }
-
-                <!-- TERMINAR SESSÃO (Disponível em ambos os estados) -->
-                <form asp-controller="Login" asp-action="TerminarSessao" method="post" class="d-inline mt-2">
-                    <button type="submit" class="dropdown-item text-danger py-2 d-flex align-items-center gap-2 border-0 bg-transparent w-100 fw-semibold" style="font-size: 14px; padding-left: 14px;">
-                        <i class="fa-solid fa-right-from-bracket" style="width: 21px; text-align: center; font-size: 17px;"></i> Terminar Sessão
+                <form asp-controller="Login" asp-action="TerminarSessao" method="post" class="d-inline mt-1">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="gd-nav-link w-100 border-0 bg-transparent text-start">
+                        <span class="gd-nav-link-left"><i class="fa-solid fa-right-from-bracket"></i> Sair</span>
                     </button>
                 </form>
             </nav>
         </div>
 
         <div>
-            <div class="p-3 rounded-3 mb-3" style="background: #f0faf5; border: 1px solid #e1f1e9;">
-                <i class="fa-solid fa-shield-halved text-success fs-3 mb-2"></i>
-                <div class="fw-bold text-dark small">CredMaster</div>
-                <div class="text-secondary" style="font-size: 11px;">Sua gestão simplificada.</div>
+            <div class="gd-quote-box">
+                <div class="gd-quote-text">“Uma boa gestão evita problemas e constrói tranquilidade.”</div>
+                <div class="gd-quote-line"></div>
             </div>
 
-            <div class="p-2 border rounded-3 bg-white d-flex align-items-center justify-content-between text-secondary small mb-3">
-                <span><i class="fa-solid fa-location-dot me-2 text-secondary"></i> @agenciaUtilizador</span>
-                <i class="fa-solid fa-chevron-down"></i>
-            </div>
-
-            <div class="text-muted" style="font-size: 10px;">
-                © @DateTime.Now.Year Nael Consultoria Lda.<br>Todos os direitos reservados.
+            <div class="mt-3" style="font-size: 10px; color: #94a3b8;">
+                © @DateTime.Now.Year Nael Consultoria Lda - 866979539. Todos os direitos reservados
             </div>
         </div>
     </aside>
 
     <!-- CONTEÚDO PRINCIPAL -->
-    <main class="sg-main-wrapper">
+    <main class="gd-main-wrapper">
         @RenderBody()
     </main>
 
@@ -394,31 +404,27 @@
                 const logoBrand = document.getElementById("logoBrand");
                 const body = document.body;
 
-                // Verifica o estado guardado no localStorage ao iniciar
-                const savedState = localStorage.getItem("sidebarState");
-                if (savedState === "expanded") {
-                    body.classList.remove("sidebar-collapsed");
-                } else if (savedState === "collapsed") {
+                const savedState = localStorage.getItem("dividasSidebarState");
+                if (savedState === "collapsed") {
                     body.classList.add("sidebar-collapsed");
+                } else {
+                    body.classList.remove("sidebar-collapsed");
                 }
 
-                // Alternar sidebar com o botão de hambúrguer
                 if (sidebarToggle) {
                     sidebarToggle.addEventListener("click", function () {
                         body.classList.toggle("sidebar-collapsed");
-                        if (body.classList.contains("sidebar-collapsed")) {
-                            localStorage.setItem("sidebarState", "collapsed");
-                        } else {
-                            localStorage.setItem("sidebarState", "expanded");
-                        }
+                        localStorage.setItem(
+                            "dividasSidebarState",
+                            body.classList.contains("sidebar-collapsed") ? "collapsed" : "expanded"
+                        );
                     });
                 }
 
-                // Ao clicar no logo Cred, força a abertura da sidebar e define o estado como expandido
                 if (logoBrand) {
                     logoBrand.addEventListener("click", function () {
                         body.classList.remove("sidebar-collapsed");
-                        localStorage.setItem("sidebarState", "expanded");
+                        localStorage.setItem("dividasSidebarState", "expanded");
                     });
                 }
 

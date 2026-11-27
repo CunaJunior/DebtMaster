@@ -19,11 +19,6 @@ namespace Analise.Models
         [Column(TypeName = "decimal(18,2)")]
         public decimal Debito { get; set; }
 
-        // Conta associada à operação
-        [Required(ErrorMessage = "A conta é obrigatória.")]
-        public int ContaId { get; set; }
-        public ContaModel Conta { get; set; }
-
         // Adicionado: Associação com a Entidade
         public int? EntidadeId { get; set; }
         public EntidadeModel Entidade { get; set; }
@@ -35,9 +30,8 @@ namespace Analise.Models
         public string TipoOperacao { get; set; }
 
         public int UsuarioId { get; set; }
-        public int? AgenciaId { get; set; }
-        [ForeignKey("AgenciaId")]
-        public virtual AgenciaModel Agencia { get; set; }
+        [ForeignKey("UsuarioId")]
+        public virtual UsuarioModel Usuario { get; set; }
         public DateTimeOffset DataCadastro { get; set; } = DateTimeOffset.Now;
     }
 }

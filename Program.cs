@@ -1,7 +1,6 @@
 using Analise.Data;
 using Analise.Helper;
 using Analise.Models;
-using Analise.Repositories;
 using Analise.Repositorio;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -53,17 +52,9 @@ builder.Services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
 builder.Services.AddScoped<IUsuarioRepositorio, UsuarioRepositorio>();
 builder.Services.AddScoped<ISessao, Sessao>();
 builder.Services.AddScoped<IEmail, Email>();
-builder.Services.AddScoped<IAgenciaRepositorio, AgenciaRepositorio>();
-builder.Services.AddScoped<ICargoRepositorio, CargoRepositorio>();
-builder.Services.AddScoped<IEstadoRepositorio, EstadoRepositorio>();
 builder.Services.AddScoped<IEntidadeRepositorio, EntidadeRepositorio>();
 builder.Services.AddScoped<ISimuladorRepositorio, SimuladorRepositorio>();
 builder.Services.AddScoped<IPedidoRepositorio, PedidoRepositorio>();
-builder.Services.AddScoped<IConfiguracaoRepositorio, ConfiguracaoRepositorio>();
-builder.Services.AddScoped<IContaRepositorio, ContaRepositorio>();
-builder.Services.AddScoped<IMovimentoInternoRepositorio, MovimentoInternoRepositorio>();
-builder.Services.AddScoped<IDespesaRepositorio, DespesaRepositorio>();
-builder.Services.AddScoped<IFechoDiarioRepositorio, FechoDiarioRepositorio>();
 
 builder.Services.AddSession(o =>
 {

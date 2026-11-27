@@ -14,18 +14,15 @@ namespace Analise.Controllers
         private readonly IUsuarioRepositorio _usuarioRepositorio;
         private readonly ISessao _sessao;
         private readonly IEmail _email;
-        private readonly IAgenciaRepositorio _agenciaRepositorio;
         private readonly EmailService _emailService;
 
         public LoginController(IUsuarioRepositorio usuarioRepositorio, 
             ISessao sessao,IEmail email, 
-            IAgenciaRepositorio agenciaRepositorio, 
             EmailService emailService) 
         {
             _usuarioRepositorio = usuarioRepositorio;
             _sessao=sessao;
             _email = email;
-            _agenciaRepositorio = agenciaRepositorio;
             _emailService = emailService;
         }
         [HttpGet]
@@ -74,7 +71,6 @@ namespace Analise.Controllers
 
                             // 🔹 Salvar ID da Agência na sessão
                             HttpContext.Session.SetInt32("UsuarioId", usuario.Id);
-                            HttpContext.Session.SetInt32("AgenciaId", usuario.AgenciaId ?? 0); // Se for null, assume 0
 
                             
                             return RedirectToAction("Index", "Home");
@@ -92,160 +88,6 @@ namespace Analise.Controllers
                 return RedirectToAction("Index");
             }
         }
-        //[HttpPost] 
-        //public IActionResult EnviarLinkParaRedefinirSenha(LoginModel redefinirSenhaModel)
-        //{
-        //    try
-        //    {
-        //        if (ModelState.IsValid)
-        //        {
-        //            UsuarioModel usuario = _usuarioRepositorio.BuscarPorEmailELogin(redefinirSenhaModel.Email,redefinirSenhaModel.Login);
-        //            if (usuario != null)
-        //            {
-        //                string novaSenha=usuario.GerarNovaSenha();                       
-        //                string mensagem = $"Sua nova senha é: {novaSenha}";
-
-        //                bool emailEnviado = _email.Enviar(usuario.Email, "Casy Portal - Nova Senha", mensagem);
-
-        //                if (emailEnviado)
-        //                {
-        //                    _usuarioRepositorio.Actualizar(usuario);
-        //                    TempData["MensagemSucesso"] = $"Enviamos uma nova senha para o seu e-mail associado.";
-        //                }
-        //                else
-        //                {
-        //                    TempData["MensagemErro"] = $"Erro ao enviar e-mail. Por favor, tente novamente.";                           
-        //                }
-        //                Debug.WriteLine($"emailEnviado: {emailEnviado}");
-        //                return RedirectToAction("Index", "Login");
-        //            }
-        //            TempData["MensagemErro"] = $"Erro ao redefinir a sua senha. Por favor, verifique os dados fornecidos.";
-        //        }
-        //        return View("Index");
-        //    }
-        //    catch (Exception erro)
-        //    {
-        //        TempData["MensagemErro"] = $"Ops,erro ao redefinir a sua senha, tente novamente! Mais detalhes do erro: {erro.Message}";
-        //        return RedirectToAction("Index");
-        //    }
-        //}
-
-        //[HttpPost]
-        //public IActionResult EnviarLinkParaRedefinirSenha(LoginModel redefinirSenhaModel)
-        //{
-        //    try
-        //    {
-        //        if (!ModelState.IsValid)
-        //        {
-        //            // Buscar usuário pelo login/email
-        //            UsuarioModel usuario = _usuarioRepositorio.BuscarPorEmailELogin(redefinirSenhaModel.Email, redefinirSenhaModel.Login);
-        //            if (usuario != null)
-        //            {
-        //                // Gerar nova senha aleatória
-        //                string novaSenha = usuario.GerarNovaSenha();
-
-        //                // Criar mensagem incluindo a senha
-        //                //string mensagem = $"Sua nova senha é: <b>{novaSenha}</b><br><br>{redefinirSenhaModel.Mensagem}<br><br>Por questões de segurança, recomendamos que altere a senha após o acesso!";
-        //                // Criar mensagem HTML incluindo a nova senha
-        //                string mensagem = $@"
-        //                    <!DOCTYPE html>
-        //                    <html>
-        //                    <head>
-        //                        <meta charset='utf-8'>
-        //                        <style>
-        //                            body {{
-        //                                font-family: Arial, sans-serif;
-        //                                background-color: #f6f6f6;
-        //                                padding: 20px;
-        //                            }}
-        //                            .email-container {{
-        //                                background-color: #ffffff;
-        //                                border-radius: 8px;
-        //                                padding: 20px;
-        //                                max-width: 600px;
-        //                                margin: auto;
-        //                                box-shadow: 0 0 10px rgba(0,0,0,0.1);
-        //                            }}
-        //                            .header {{
-        //                                text-align: center;
-        //                                font-size: 24px;
-        //                                color: #1a73e8;
-        //                                margin-bottom: 20px;
-        //                            }}
-        //                            .content {{
-        //                                font-size: 16px;
-        //                                line-height: 1.5;
-        //                                color: #333333;
-        //                            }}
-        //                            .senha {{
-        //                                font-weight: bold;
-        //                                font-size: 18px;
-        //                                color: #000;
-        //                                background-color: #f1f1f1;
-        //                                padding: 8px;
-        //                                border-radius: 4px;
-        //                                display: inline-block;
-        //                                margin: 10px 0;
-        //                            }}
-        //                            .footer {{
-        //                                font-size: 12px;
-        //                                color: #777777;
-        //                                margin-top: 20px;
-        //                                text-align: center;
-        //                            }}
-        //                            a {{
-        //                                color: #1a73e8;
-        //                                text-decoration: none;
-        //                            }}
-        //                        </style>
-        //                    </head>
-        //                    <body>
-        //                        <div class='email-container'>
-        //                            <div class='header'>Casy Portal - Nova Senha</div>
-        //                            <div class='content'>
-        //                                Olá <b>{redefinirSenhaModel.Login}</b>,<br><br>
-        //                                Sua nova senha é:
-        //                                <div class='senha'>{novaSenha}</div>
-        //                                {redefinirSenhaModel.Mensagem}<br><br>
-        //                                Por questões de segurança, recomendamos que altere a senha após o acesso!
-        //                            </div>
-        //                            <div class='footer'>
-        //                                Este é um e-mail automático, por favor não responda.<br>
-        //                                © 2025 Casy Portal
-        //                            </div>
-        //                        </div>
-        //                    </body>
-        //                    </html>"
-        //                ;
-
-
-        //                // Enviar email
-        //                _emailService.EnviarEmail(usuario.Email, redefinirSenhaModel.Assunto ?? "Casy Portal - Nova Senha", mensagem);
-
-        //                _usuarioRepositorio.Actualizar(usuario);
-        //                TempData["MensagemSucesso"] = "✅ Enviamos uma nova senha para o seu e-mail associado.";
-                       
-        //                // Redireciona para Login após enviar
-        //                return RedirectToAction("Index", "Login");
-        //            }
-
-        //            TempData["MensagemErro"] = "❌ Usuário não encontrado. Verifique os dados fornecidos.";
-        //        }
-        //        else
-        //        {
-        //            TempData["MensagemErro"] = "❌ Preencha todos os campos corretamente.";
-        //        }
-
-        //        // Se der erro, retorna para a mesma view para corrigir
-        //        return View("RedefinirSenha");
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        TempData["MensagemErro"] = $"❌ Ops, erro ao redefinir a senha! Detalhes: {ex.Message}";
-        //        return RedirectToAction("Index", "Login");
-        //    }
-        //}
-
 
         [HttpPost]
         public IActionResult Email(EmailModel model)

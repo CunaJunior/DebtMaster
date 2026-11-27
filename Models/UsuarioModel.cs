@@ -63,28 +63,5 @@ namespace Analise.Models
 
             return senhaLimpa; // retorna a senha limpa para enviar por email
         }
-
-        [Required(ErrorMessage = "Informe a permissão Criar")]
-        public string Criar { get; set; }
-
-        [Required(ErrorMessage = "Informe a permissão Editar")]
-        public string Editar { get; set; }
-
-        [Required(ErrorMessage = "Informe a permissão Visualizar")]
-        public string Visualizar { get; set; }
-
-        [Required(ErrorMessage = "Informe a permissão Administrar")]
-        public string Administrar { get; set; }
-
-
-        public int? AgenciaId { get; set; }
-        public AgenciaModel Agencia { get; set; }
-        [NotMapped]
-        public List<SelectListItem> ListaAgencias { get; set; }
-
-        public int? CargoId { get; set; }
-        public CargoModel Cargo { get; set; }
-        [NotMapped]
-        public List<SelectListItem> ListaCargos { get; set; }
     }
 }

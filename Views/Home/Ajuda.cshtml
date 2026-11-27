@@ -1,0 +1,142 @@
+﻿@{
+    ViewData["Title"] = "Ajuda e Suporte";
+    Layout = "_Layout";
+}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+
+<style>
+    .ajuda-card {
+        background: #fff;
+        border: 1px solid #e8edf3;
+        border-radius: 14px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    }
+
+    .contacto-box {
+        border: 1px solid #e8edf3;
+        border-radius: 12px;
+        padding: 16px 18px;
+        background: #fafbfd;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+        .contacto-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.05);
+        }
+
+    .mini-action-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        padding: 5px 10px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        background: #fff;
+        color: #172b4d;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+        .mini-action-link:hover {
+            background: #f1f5f9;
+        }
+
+        .mini-action-link.call-link i {
+            color: #1d70e8;
+        }
+
+        .mini-action-link.wpp-link i {
+            color: #16a34a;
+        }
+
+        .mini-action-link.mail-link i {
+            color: #d97706;
+        }
+</style>
+
+<div class="container-fluid px-2 py-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold text-dark mb-1 fs-3">Ajuda e Suporte</h2>
+            <div class="text-secondary small">Canais de contacto técnico do sistema</div>
+        </div>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary rounded-3 px-3 py-2">
+            <i class="fa-solid fa-arrow-left me-1"></i> Voltar ao Painel
+        </a>
+    </div>
+
+    <div class="ajuda-card p-4">
+        <div class="d-flex align-items-start gap-3 mb-4">
+            <div class="rounded-3 bg-success bg-opacity-10 text-success p-3 fs-4 flex-shrink-0">
+                <i class="fa-solid fa-headset"></i>
+            </div>
+            <div>
+                <h5 class="fw-bold text-dark mb-1">Suporte Técnico</h5>
+                <p class="text-secondary mb-0" style="line-height: 1.6;">
+                    Para qualquer suporte contacte os programadores da <strong class="text-dark">Nael Consultoria Lda</strong> pelos contactos:
+                </p>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <!-- Xavier Cuna Junior -->
+            <div class="col-12 col-md-6">
+                <div class="contacto-box h-100 d-flex flex-column justify-content-between gap-3">
+                    <div>
+                        <div class="fw-bold text-dark fs-6">Xavier Cuna Junior</div>
+                        <div class="text-secondary small">Programador e Helpdesk • Nael Consultoria Lda</div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="tel:+258866979539" class="mini-action-link call-link" title="Ligar">
+                            <i class="fa-solid fa-phone"></i>
+                            <span>866979539</span>
+                        </a>
+
+                        <a href="https://wa.me/258866979539" target="_blank" rel="noopener noreferrer" class="mini-action-link wpp-link" title="WhatsApp">
+                            <i class="fa-brands fa-whatsapp"></i>
+                            <span>WhatsApp</span>
+                        </a>
+
+                        <a href="mailto:xjuniorcuna@gmail.com" class="mini-action-link mail-link" title="Enviar E-mail">
+                            <i class="fa-regular fa-envelope"></i>
+                            <span>xjuniorcuna@gmail.com</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Velma Sara -->
+            <div class="col-12 col-md-6">
+                <div class="contacto-box h-100 d-flex flex-column justify-content-between gap-3">
+                    <div>
+                        <div class="fw-bold text-dark fs-6">Velma Sara</div>
+                        <div class="text-secondary small">Administração, Legal e Helpdesk • Nael Consultoria Lda</div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="tel:+258866979538" class="mini-action-link call-link" title="Ligar">
+                            <i class="fa-solid fa-phone"></i>
+                            <span>866979538</span>
+                        </a>
+
+                        <a href="https://wa.me/258866979538" target="_blank" rel="noopener noreferrer" class="mini-action-link wpp-link" title="WhatsApp">
+                            <i class="fa-brands fa-whatsapp"></i>
+                            <span>WhatsApp</span>
+                        </a>
+
+                        <a href="mailto:velma.frederico@gmail.com" class="mini-action-link mail-link" title="Enviar E-mail">
+                            <i class="fa-regular fa-envelope"></i>
+                            <span>velma.frederico@gmail.com</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

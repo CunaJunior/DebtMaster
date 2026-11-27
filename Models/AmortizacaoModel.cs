@@ -29,38 +29,16 @@ namespace Analise.Models
         [Column(TypeName = "decimal(18,2)")]
         public decimal Prestacao { get; set; } = 0;
 
+        // Histórico de Valores Pagos
         [Column(TypeName = "decimal(18,2)")]
-        public decimal Principal { get; set; } = 0; // Amortização do capital
+        public decimal PrestacaoPago { get; set; } = 0;
 
         [Column(TypeName = "decimal(18,2)")]
-        public decimal Juro { get; set; } = 0;
-
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal SaldoDevedor { get; set; } = 0; // Capital em dívida após a prestação
-
-        // Taxa Diária de Multa por Atraso (Ex: 0.0002 = 0.02% ao dia)
-        [Column(TypeName = "decimal(18,4)")]
-        public decimal TaxaMultaDia { get; set; } = 0.0002m;
+        public decimal Capital { get; set; } = 0;
 
         // Histórico de Valores Pagos
         [Column(TypeName = "decimal(18,2)")]
-        public decimal TotalPago { get; set; } = 0;
-
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal PrincipalPago { get; set; } = 0;
-
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal JuroPago { get; set; } = 0;
-
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal MultaPago { get; set; } = 0;
-
-        // Valores a Perdoar
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal JuroAPerdoar { get; set; } = 0;
-
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal MultaAPerdoar { get; set; } = 0;
+        public decimal Juro { get; set; } = 0;
 
         // --- PROPRIEDADES CALCULADAS DIGNAS DE LÓGICA DE NEGÓCIO ---
 
@@ -68,34 +46,10 @@ namespace Analise.Models
         [NotMapped]
         public int DiasAtraso => DateTime.Today > Vencimento ? (DateTime.Today - Vencimento).Days : 0;
 
-        // 2. Componentes por pagar da prestação (sem considerar multas)
+        // 2. Total acumulado por pagar
         [NotMapped]
         [Column(TypeName = "decimal(18,2)")]
-        public decimal PrincipalPorPagar => Math.Max(0, Principal - PrincipalPago);
-
-        [NotMapped]
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal JuroPorPagar => Math.Max(0, Juro - JuroPago - JuroAPerdoar);
-
-        // 3. Valor em falta da prestação sem incluir multas
-        [NotMapped]
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal ValorPrestacaoEmFaltaSemMultas => PrincipalPorPagar + JuroPorPagar;
-
-        // 4. Multa calculada: Dias de atraso * Taxa * Valor em falta da prestação sem multas
-        [NotMapped]
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal Multa => DiasAtraso > 0 ? (DiasAtraso * TaxaMultaDia * ValorPrestacaoEmFaltaSemMultas) : 0m;
-
-        // 5. Multa líquida restante por pagar
-        [NotMapped]
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal MultaPorPagar => Math.Max(0, Multa - MultaPago - MultaAPerdoar);
-
-        // 6. Total acumulado por pagar
-        [NotMapped]
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal TotalPorPagar => PrincipalPorPagar + JuroPorPagar + MultaPorPagar;
+        public decimal TotalPorPagar => Prestacao - PrestacaoPago;
         public DateTime? DataPagamento { get; set; }
     }
 }

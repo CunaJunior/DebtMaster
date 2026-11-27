@@ -20,209 +20,209 @@ build_property.TargetFrameworkVersion = v8.0
 build_property.EntryPointFilePath = 
 build_property.RootNamespace = Cred
 build_property.RootNamespace = Cred
-build_property.ProjectDir = C:\CredMaster\Analise\
+build_property.ProjectDir = C:\DebtMaster\Analise\
 build_property.EnableComHosting = 
 build_property.EnableGeneratedComInterfaceComImportInterop = 
 build_property.RazorLangVersion = 8.0
 build_property.SupportLocalizedComponentNames = 
 build_property.GenerateRazorMetadataSourceChecksumAttributes = 
-build_property.MSBuildProjectDirectory = C:\CredMaster\Analise
+build_property.MSBuildProjectDirectory = C:\DebtMaster\Analise
 build_property._RazorSourceGeneratorDebug = 
 build_property.EffectiveAnalysisLevelStyle = 8.0
 build_property.EnableCodeStyleSeverity = 
 
-[C:/CredMaster/Analise/Views/Agencia/Editar.cshtml]
+[C:/DebtMaster/Analise/Views/Agencia/Editar.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWdlbmNpYVxFZGl0YXIuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Agencia/Index.cshtml]
+[C:/DebtMaster/Analise/Views/Agencia/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWdlbmNpYVxJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Agencia/Ver.cshtml]
+[C:/DebtMaster/Analise/Views/Agencia/Ver.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWdlbmNpYVxWZXIuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/AlterarSenha/Index.cshtml]
+[C:/DebtMaster/Analise/Views/AlterarSenha/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWx0ZXJhclNlbmhhXEluZGV4LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Cargo/Criar.cshtml]
+[C:/DebtMaster/Analise/Views/Cargo/Criar.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2FyZ29cQ3JpYXIuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Cargo/Editar.cshtml]
+[C:/DebtMaster/Analise/Views/Cargo/Editar.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2FyZ29cRWRpdGFyLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Configuracao/Index.cshtml]
+[C:/DebtMaster/Analise/Views/Configuracao/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ29uZmlndXJhY2FvXEluZGV4LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Conta/Criar.cshtml]
+[C:/DebtMaster/Analise/Views/Conta/Criar.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ29udGFcQ3JpYXIuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Conta/Editar.cshtml]
+[C:/DebtMaster/Analise/Views/Conta/Editar.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ29udGFcRWRpdGFyLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Conta/Operacoes.cshtml]
+[C:/DebtMaster/Analise/Views/Conta/Operacoes.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ29udGFcT3BlcmFjb2VzLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Conta/Ver.cshtml]
+[C:/DebtMaster/Analise/Views/Conta/Ver.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ29udGFcVmVyLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Despesa/Index.cshtml]
+[C:/DebtMaster/Analise/Views/Despesa/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVzcGVzYVxJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Email/Email.cshtml]
+[C:/DebtMaster/Analise/Views/Email/Email.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRW1haWxcRW1haWwuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Entidade/Criar.cshtml]
+[C:/DebtMaster/Analise/Views/Entidade/Criar.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRW50aWRhZGVcQ3JpYXIuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Entidade/Detalhes.cshtml]
+[C:/DebtMaster/Analise/Views/Entidade/Detalhes.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRW50aWRhZGVcRGV0YWxoZXMuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Entidade/Editar.cshtml]
+[C:/DebtMaster/Analise/Views/Entidade/Editar.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRW50aWRhZGVcRWRpdGFyLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Entidade/Ver.cshtml]
+[C:/DebtMaster/Analise/Views/Entidade/Ver.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRW50aWRhZGVcVmVyLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Estado/Criar.cshtml]
+[C:/DebtMaster/Analise/Views/Estado/Criar.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRXN0YWRvXENyaWFyLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Estado/Editar.cshtml]
+[C:/DebtMaster/Analise/Views/Estado/Editar.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRXN0YWRvXEVkaXRhci5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/FechoDiario/Index.cshtml]
+[C:/DebtMaster/Analise/Views/FechoDiario/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRmVjaG9EaWFyaW9cSW5kZXguY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Home/Index.cshtml]
+[C:/DebtMaster/Analise/Views/Home/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Home/Privacy.cshtml]
+[C:/DebtMaster/Analise/Views/Home/Privacy.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxQcml2YWN5LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Login/Email.cshtml]
+[C:/DebtMaster/Analise/Views/Login/Email.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTG9naW5cRW1haWwuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Login/Index.cshtml]
+[C:/DebtMaster/Analise/Views/Login/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTG9naW5cSW5kZXguY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Login/RedefinirSenha.cshtml]
+[C:/DebtMaster/Analise/Views/Login/RedefinirSenha.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTG9naW5cUmVkZWZpbmlyU2VuaGEuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Pedido/Criar.cshtml]
+[C:/DebtMaster/Analise/Views/Pedido/Criar.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGVkaWRvXENyaWFyLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Pedido/Decisao.cshtml]
+[C:/DebtMaster/Analise/Views/Pedido/Decisao.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGVkaWRvXERlY2lzYW8uY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Pedido/Despacho.cshtml]
+[C:/DebtMaster/Analise/Views/Pedido/Despacho.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGVkaWRvXERlc3BhY2hvLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Pedido/Detalhes.cshtml]
+[C:/DebtMaster/Analise/Views/Pedido/Detalhes.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGVkaWRvXERldGFsaGVzLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Pedido/Documento.cshtml]
+[C:/DebtMaster/Analise/Views/Pedido/Documento.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGVkaWRvXERvY3VtZW50by5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Pedido/Garantia.cshtml]
+[C:/DebtMaster/Analise/Views/Pedido/Garantia.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGVkaWRvXEdhcmFudGlhLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Pedido/Interveniente.cshtml]
+[C:/DebtMaster/Analise/Views/Pedido/Interveniente.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGVkaWRvXEludGVydmVuaWVudGUuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Pedido/Pagamento.cshtml]
+[C:/DebtMaster/Analise/Views/Pedido/Pagamento.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGVkaWRvXFBhZ2FtZW50by5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Pedido/Ver.cshtml]
+[C:/DebtMaster/Analise/Views/Pedido/Ver.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGVkaWRvXFZlci5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Relatorio/Index.cshtml]
+[C:/DebtMaster/Analise/Views/Relatorio/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUmVsYXRvcmlvXEluZGV4LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Restrito/Index.cshtml]
+[C:/DebtMaster/Analise/Views/Restrito/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUmVzdHJpdG9cSW5kZXguY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Shared/Components/Menu/Default - Copy.cshtml]
+[C:/DebtMaster/Analise/Views/Shared/Components/Menu/Default - Copy.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXENvbXBvbmVudHNcTWVudVxEZWZhdWx0IC0gQ29weS5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Shared/Components/Menu/Default.cshtml]
+[C:/DebtMaster/Analise/Views/Shared/Components/Menu/Default.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXENvbXBvbmVudHNcTWVudVxEZWZhdWx0LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Shared/Error.cshtml]
+[C:/DebtMaster/Analise/Views/Shared/Error.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXEVycm9yLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Shared/_ValidationScriptsPartial.cshtml]
+[C:/DebtMaster/Analise/Views/Shared/_ValidationScriptsPartial.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9WYWxpZGF0aW9uU2NyaXB0c1BhcnRpYWwuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Simulador/Index.cshtml]
+[C:/DebtMaster/Analise/Views/Simulador/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2ltdWxhZG9yXEluZGV4LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Usuario/ApagarConfirmacao.cshtml]
+[C:/DebtMaster/Analise/Views/Usuario/ApagarConfirmacao.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVXN1YXJpb1xBcGFnYXJDb25maXJtYWNhby5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Usuario/Criar.cshtml]
+[C:/DebtMaster/Analise/Views/Usuario/Criar.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVXN1YXJpb1xDcmlhci5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Usuario/Editar.cshtml]
+[C:/DebtMaster/Analise/Views/Usuario/Editar.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVXN1YXJpb1xFZGl0YXIuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Usuario/Index.cshtml]
+[C:/DebtMaster/Analise/Views/Usuario/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcVXN1YXJpb1xJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/_ViewImports.cshtml]
+[C:/DebtMaster/Analise/Views/_ViewImports.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdJbXBvcnRzLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/_ViewStart.cshtml]
+[C:/DebtMaster/Analise/Views/_ViewStart.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdTdGFydC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/CredMaster/Analise/Views/Shared/_Layout.cshtml]
+[C:/DebtMaster/Analise/Views/Shared/_Layout.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9MYXlvdXQuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = b-zr1fcd8j9h
 
-[C:/CredMaster/Analise/Views/Shared/_Layout_Deslogado.cshtml]
+[C:/DebtMaster/Analise/Views/Shared/_Layout_Deslogado.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9MYXlvdXRfRGVzbG9nYWRvLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = b-3dodr1zuig

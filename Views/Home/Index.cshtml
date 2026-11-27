@@ -2,466 +2,456 @@
     ViewData["Title"] = "Painel de Controlo";
     Layout = "_Layout";
 
+    decimal totalContraido = ViewBag.TotalContraido ?? 0m;
+    decimal dividaVigente = ViewBag.CarteiraVigente ?? ((decimal)(ViewBag.TotalDividas ?? 0m));
+    decimal pagoAteData = ViewBag.TotalPagoAteData ?? ((decimal)(ViewBag.PagamentosPrevistosMes ?? 0m) - (decimal)(ViewBag.PagamentosPendentesMes ?? 0m));
+    decimal emAtraso = ViewBag.CarteiraEmMora ?? 0m;
+    decimal proximos30Dias = ViewBag.ProximosVencimentos30Dias ?? (decimal)(ViewBag.PagamentosPrevistosMes ?? 0m);
+    decimal saldoEmAberto = Math.Max(0m, dividaVigente);
+
+    var vencimentosProximosList = ViewBag.VencimentosProximos as List<Analise.Models.AmortizacaoModel> ?? new List<Analise.Models.AmortizacaoModel>();
+    var pagamentosPendentesList = ViewBag.PagamentosPendentes as List<Analise.Models.AmortizacaoModel> ?? new List<Analise.Models.AmortizacaoModel>();
+    var listaDividasResumo = ViewBag.ListaDividasDashboard as List<Analise.Models.PedidoModel> ?? new List<Analise.Models.PedidoModel>();
+
+    string ObterNomeModalidade(Analise.Models.TipoPrestacaoDividaEnum tipo) => tipo switch
+    {
+        Analise.Models.TipoPrestacaoDividaEnum.ParcelaUnica => "Prestação única",
+        Analise.Models.TipoPrestacaoDividaEnum.PrestacoesFixas => "Prestações fixas",
+        Analise.Models.TipoPrestacaoDividaEnum.JuroMensalSaldoDevedor => "Juro s/ capital remanescente",
+        _ => tipo.ToString()
+    };
 }
 
 <style>
-    .sg-card {
-        background: #fff;
-        border: 1px solid #e8edf3;
-        border-radius: 12px;
-        padding: 20px;
+    .gd-kpi-card {
+        border-radius: 14px;
+        padding: 18px 20px;
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(19, 38, 68, 0.08);
         height: 100%;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.02);
     }
 
-    .sg-kpi-icon-wrapper {
+    .gd-kpi-blue {
+        background: linear-gradient(135deg, #1d70e8 0%, #1453b8 100%);
+    }
+
+    .gd-kpi-teal {
+        background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+    }
+
+    .gd-kpi-green {
+        background: linear-gradient(135deg, #16a34a 0%, #079b62 100%);
+    }
+
+    .gd-kpi-orange {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    }
+
+    .gd-kpi-purple {
+        background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+    }
+
+    .gd-kpi-icon {
         width: 44px;
         height: 44px;
-        border-radius: 50%;
-        background: #e7f7ef;
-        color: #079b62;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.2);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 18px;
+        font-size: 20px;
+        flex-shrink: 0;
     }
 
-        .sg-kpi-icon-wrapper.orange {
-            background: #fff3e4;
-            color: #ed900c;
-        }
-
-    .sg-filter-select {
+    .gd-card {
         background: #fff;
         border: 1px solid #e8edf3;
-        border-radius: 8px;
-        padding: 6px 12px;
-        font-size: 13px;
-        color: #4a5568;
-        outline: none;
+        border-radius: 14px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        height: 100%;
     }
 
-    .sg-badge-status {
-        padding: 4px 10px;
-        border-radius: 6px;
-        font-size: 11px;
+    .gd-action-tile {
+        background: #fff;
+        border: 1px solid #e8edf3;
+        border-radius: 14px;
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        color: #172b4d;
         font-weight: 600;
+        font-size: 13.5px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        height: 100%;
     }
 
-        .sg-badge-status.renovar {
-            background: #fff3e4;
-            color: #ed900c;
+        .gd-action-tile:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.06);
+            color: #079b62;
         }
 
-        .sg-badge-status.pendente {
-            background: #fee2e2;
-            color: #dc2626;
-        }
-
-    .sg-badge-dias {
-        background: #fee2e2;
-        color: #dc2626;
-        padding: 2px 8px;
-        border-radius: 6px;
-        font-weight: 700;
-        font-size: 12px;
+    .gd-action-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 15px;
+        flex-shrink: 0;
     }
 
-    .sg-partner-box {
-        border: 1px solid #e8edf3;
-        border-radius: 10px;
-        padding: 14px;
-        text-align: center;
-        font-weight: 700;
-        background: #fff;
-        font-size: 13px;
+    .gd-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-top: 5px;
+        flex-shrink: 0;
     }
 </style>
 
-<!-- TÍTULO E FILTROS SUPERIORES -->
+<!-- CABEÇALHO -->
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
     <div>
         <h2 class="fw-bold text-dark mb-1 fs-3">Painel de Controlo</h2>
-        <div class="text-secondary small">Visão geral do desempenho da carteira de crédito</div>
+        <div class="text-secondary small">Controle, negocie e quite as suas dívidas com visão consolidada de vencimentos.</div>
     </div>
+    <a asp-controller="Pedido" asp-action="Criar" class="btn btn-primary rounded-3 px-3 py-2 fw-semibold shadow-sm">
+        <i class="fa-solid fa-plus me-1"></i> Nova Dívida
+    </a>
 </div>
 
-<!-- CARDS KPI SUPERIORES -->
-<div class="row g-3 mb-4 row-cols-1 row-cols-md-2 row-cols-xl-3 row-cols-xxl-6">
+<!-- 5 CARDS KPI SUPERIORES -->
+<div class="row g-3 mb-4 row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5">
     <div class="col">
-        <div class="sg-card d-flex align-items-center gap-3 bg-white p-3 shadow-sm rounded-4 border-0 h-100">
-            <div class="sg-kpi-icon-wrapper text-success fs-3"><i class="fa-solid fa-cart-shopping"></i></div>
+        <div class="gd-kpi-card gd-kpi-blue d-flex align-items-center gap-3">
+            <div class="gd-kpi-icon"><i class="fa-solid fa-coins"></i></div>
             <div>
-                <div class="text-secondary small">Desembolso do mês <i class="fa-regular fa-circle-question ms-1"></i></div>
-                <div class="fw-bold fs-5 text-dark">
-                    MT @(((decimal)(ViewBag.TotalDesembolsosMes ?? 0)).ToString("N2"))
-                </div>
-                @{
-                    decimal variacao = ViewBag.VariacaoDesembolsos ?? 0;
-                    string classeCor = variacao >= 0 ? "text-success" : "text-danger";
-                    string iconeSeta = variacao >= 0 ? "fa-arrow-up" : "fa-arrow-down";
-                    string sinal = variacao >= 0 ? "+" : "";
-                }
-                <div class="@classeCor small fw-semibold" style="font-size: 11px;">
-                    <i class="fa-solid @iconeSeta me-1"></i>@sinal@variacao.ToString("N1")% <span class="text-muted fw-normal">vs. mês anterior</span>
-                </div>
+                <div class="small opacity-90">Dívida Vigente</div>
+                <div class="fw-bold fs-4 mt-1">@dividaVigente.ToString("N2") MT</div>
             </div>
         </div>
     </div>
 
-    <!-- Pagamentos Previstos do Mês -->
     <div class="col">
-        <div class="sg-card d-flex align-items-center gap-3 bg-white p-3 shadow-sm rounded-4 border-0 h-100">
-            <div class="sg-kpi-icon-wrapper text-primary fs-3"><i class="fa-solid fa-file-circle-check"></i></div>
+        <div class="gd-kpi-card gd-kpi-teal d-flex align-items-center gap-3">
+            <div class="gd-kpi-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
             <div>
-                <div class="text-secondary small">Pagamentos Previstos do Mês <i class="fa-regular fa-circle-question ms-1"></i></div>
-                <div class="fw-bold fs-5 text-dark">
-                    MT @(((decimal)(ViewBag.PagamentosPrevistosMes ?? 0)).ToString("N2"))
-                </div>
-                @{
-                    decimal varPrevistos = ViewBag.VariacaoPrevistos ?? 0;
-                    string corPrev = varPrevistos >= 0 ? "text-success" : "text-danger";
-                    string iconePrev = varPrevistos >= 0 ? "fa-arrow-up" : "fa-arrow-down";
-                    string sinalPrev = varPrevistos >= 0 ? "+" : "";
-                }
-                <div class="@corPrev small fw-semibold" style="font-size: 11px;">
-                    <i class="fa-solid @iconePrev me-1"></i>@sinalPrev@varPrevistos.ToString("N1")% <span class="text-muted fw-normal">vs. mês anterior</span>
-                </div>
+                <div class="small opacity-90">Dívida Contraída</div>
+                <div class="fw-bold fs-4 mt-1">@totalContraido.ToString("N2") MT</div>
             </div>
         </div>
     </div>
 
-    <!-- Pagamentos Pendentes do Mês -->
     <div class="col">
-        <div class="sg-card d-flex align-items-center gap-3 bg-white p-3 shadow-sm rounded-4 border-0 h-100">
-            <div class="sg-kpi-icon-wrapper text-warning fs-3"><i class="fa-solid fa-coins"></i></div>
+        <div class="gd-kpi-card gd-kpi-green d-flex align-items-center gap-3">
+            <div class="gd-kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
             <div>
-                <div class="text-secondary small">Pagamentos Pendentes do Mês <i class="fa-regular fa-circle-question ms-1"></i></div>
-                <div class="fw-bold fs-5 text-dark">
-                    MT @(((decimal)(ViewBag.PagamentosPendentesMes ?? 0)).ToString("N2"))
-                </div>
-                @{
-                    decimal varPendentes = ViewBag.VariacaoPendentes ?? 0;
-                    string corPend = varPendentes >= 0 ? "text-success" : "text-danger";
-                    string iconePend = varPendentes >= 0 ? "fa-arrow-up" : "fa-arrow-down";
-                    string sinalPend = varPendentes >= 0 ? "+" : "";
-                }
-                <div class="@corPend small fw-semibold" style="font-size: 11px;">
-                    <i class="fa-solid @iconePend me-1"></i>@sinalPend@varPendentes.ToString("N1")% <span class="text-muted fw-normal">vs. mês anterior</span>
-                </div>
+                <div class="small opacity-90">Pago até à Data</div>
+                <div class="fw-bold fs-4 mt-1">@pagoAteData.ToString("N2") MT</div>
             </div>
         </div>
     </div>
 
-    <!-- Carteira Vigente -->
     <div class="col">
-        <div class="sg-card d-flex align-items-center gap-3 bg-white p-3 shadow-sm rounded-4 border-0 h-100">
-            <div class="sg-kpi-icon-wrapper text-success fs-3"><i class="fa-solid fa-shield-halved"></i></div>
+        <div class="gd-kpi-card gd-kpi-orange d-flex align-items-center gap-3">
+            <div class="gd-kpi-icon"><i class="fa-regular fa-clock"></i></div>
             <div>
-                <div class="text-secondary small">Carteira Vigente <i class="fa-regular fa-circle-question ms-1"></i></div>
-                <div class="fw-bold fs-5 text-dark">
-                    MT @(((decimal)(ViewBag.CarteiraVigente ?? 0)).ToString("N2"))
-                </div>
-                @{
-                    decimal varCarteira = ViewBag.VariacaoCarteiraVigente ?? 0;
-                    string corCart = varCarteira >= 0 ? "text-success" : "text-danger";
-                    string iconeCart = varCarteira >= 0 ? "fa-arrow-up" : "fa-arrow-down";
-                    string sinalCart = varCarteira >= 0 ? "+" : "";
-                }
-                <div class="@corCart small fw-semibold" style="font-size: 11px;">
-                    <i class="fa-solid @iconeCart me-1"></i>@sinalCart@varCarteira.ToString("N1")% <span class="text-muted fw-normal">vs. mês anterior</span>
-                </div>
+                <div class="small opacity-90">Em Atraso</div>
+                <div class="fw-bold fs-4 mt-1">@emAtraso.ToString("N2") MT</div>
             </div>
         </div>
     </div>
 
-    <!-- Clientes (Total e Ativos) -->
     <div class="col">
-        <div class="sg-card d-flex align-items-center gap-3 bg-white p-3 shadow-sm rounded-4 border-0 h-100">
-            <div class="sg-kpi-icon-wrapper text-info fs-3"><i class="fa-solid fa-users"></i></div>
+        <div class="gd-kpi-card gd-kpi-purple d-flex align-items-center gap-3">
+            <div class="gd-kpi-icon"><i class="fa-regular fa-calendar-check"></i></div>
             <div>
-                <div class="text-secondary small">Clientes <i class="fa-regular fa-circle-question ms-1"></i></div>
-                <div class="fw-bold fs-5 text-dark">
-                    <span class="text-dark">@(ViewBag.ClientesTotaisCount ?? 0)</span>
-                    <span class="text-muted fw-normal fs-6">/</span>
-                    <span class="text-success">@(ViewBag.ClientesVigentesCount ?? 0)</span>
-                </div>
-                <div class="text-muted small" style="font-size: 11px;">
-                    <span>Geral / Ativos</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Carteira em Mora -->
-    <div class="col">
-        <div class="sg-card d-flex align-items-center gap-3 bg-white p-3 shadow-sm rounded-4 border-0 h-100">
-            <div class="sg-kpi-icon-wrapper text-danger fs-3"><i class="fa-solid fa-wallet"></i></div>
-            <div>
-                <div class="text-secondary small">Carteira em Mora <i class="fa-regular fa-circle-question ms-1"></i></div>
-                <div class="fw-bold fs-5 text-dark">
-                    MT @(((decimal)(ViewBag.CarteiraEmMora ?? 0)).ToString("N2"))
-                </div>
-                <div class="text-secondary small" style="font-size: 11px;">
-                    <span class="fw-bold text-dark">@(ViewBag.QuantidadeCobrancasMora ?? 0)</span> cobranças pendentes
-                </div>
+                <div class="small opacity-90">Próximos Vencimentos (30 dias)</div>
+                <div class="fw-bold fs-4 mt-1">@proximos30Dias.ToString("N2") MT</div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- GRÁFICOS PRINCIPAIS -->
+<!-- GRÁFICOS + RESUMO FINANCEIRO -->
 <div class="row g-3 mb-4">
-    <div class="col-12 col-xl-7">
-        <div class="sg-card bg-white p-4 shadow-sm rounded-4 border-0">
+    <div class="col-12 col-xl-4">
+        <div class="gd-card p-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold text-dark m-0">Evolução da Carteira Vigente</h6>
-                <div class="d-flex gap-2 align-items-center">
-                    <select class="form-select form-select-sm sg-filter-select"><option>MT</option></select>
-                    <i class="fa-solid fa-ellipsis-vertical text-muted"></i>
-                </div>
+                <h6 class="fw-bold text-dark m-0"><i class="fa-solid fa-chart-pie text-primary me-2"></i>Dívidas por Categoria</h6>
             </div>
-            <div style="height: 260px;"><canvas id="sgVendasChart"></canvas></div>
+            <div style="height: 230px;"><canvas id="gdCategoriaChart"></canvas></div>
         </div>
     </div>
 
     <div class="col-12 col-xl-5">
-        <div class="sg-card bg-white p-4 shadow-sm rounded-4 border-0">
+        <div class="gd-card p-4">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold text-dark m-0">Operações Chave</h6>
-                <i class="fa-solid fa-ellipsis-vertical text-muted"></i>
+                <h6 class="fw-bold text-dark m-0"><i class="fa-solid fa-arrow-trend-up text-primary me-2"></i>Evolução das Dívidas</h6>
+                <span class="badge bg-light text-secondary border">MT</span>
             </div>
-            <div style="height: 260px;"><canvas id="sgRamosChart"></canvas></div>
+            <div style="height: 230px;"><canvas id="gdEvolucaoChart"></canvas></div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-3">
+        <div class="gd-card p-4 d-flex flex-column justify-content-between">
+            <div>
+                <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-circle-check text-success me-2"></i>Resumo Financeiro</h6>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-secondary">Dívida Contraída</span>
+                    <span class="fw-bold text-dark">@totalContraido.ToString("N2") MT</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-secondary">Dívida Vigente</span>
+                    <span class="fw-bold text-primary">@dividaVigente.ToString("N2") MT</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-secondary">Pagamentos Realizados</span>
+                    <span class="fw-bold text-success">@pagoAteData.ToString("N2") MT</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 small">
+                    <span class="text-secondary">Saldo em Aberto</span>
+                    <span class="fw-bold text-danger">@saldoEmAberto.ToString("N2") MT</span>
+                </div>
+            </div>
+
+            @if (emAtraso <= 0)
+            {
+                <div class="alert alert-success border-0 rounded-3 d-flex align-items-center gap-2 mb-0 mt-3 py-2 px-3 small fw-semibold">
+                    <i class="fa-solid fa-circle-check fs-5"></i>
+                    <span>Você está no controlo das suas dívidas!</span>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning border-0 rounded-3 d-flex align-items-center gap-2 mb-0 mt-3 py-2 px-3 small fw-semibold">
+                    <i class="fa-solid fa-triangle-exclamation fs-5"></i>
+                    <span>Existem valores em atraso para regularizar.</span>
+                </div>
+            }
         </div>
     </div>
 </div>
 
+<!-- MINHAS DÍVIDAS + LEMBRETES -->
 <div class="row g-3 mb-4">
-    <!-- Vencimentos próximos -->
-    <div class="col-12 col-xl-6">
-        <div class="sg-card p-0">
-            <div class="p-3 d-flex justify-content-between align-items-center border-bottom">
-                <h6 class="fw-bold text-dark m-0"><i class="fa-regular fa-calendar me-2 text-success"></i>Vencimentos próximos</h6>
+    <div class="col-12 col-xl-8">
+        <div class="gd-card overflow-hidden">
+            <div class="p-3 px-4 d-flex justify-content-between align-items-center border-bottom">
+                <h6 class="fw-bold text-dark m-0"><i class="fa-solid fa-list-ul text-dark me-2"></i>Minhas Dívidas</h6>
+                <a asp-controller="Pedido" asp-action="Criar" class="btn btn-sm btn-primary rounded-2 px-3">
+                    <i class="fa-solid fa-plus me-1"></i> Nova Dívida
+                </a>
             </div>
             <div class="table-responsive">
-                <table class="table table-hover align-middle m-0" style="font-size: 13px;">
+                <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
                     <thead class="bg-light text-secondary">
                         <tr>
-                            <th class="ps-3 border-0">Cliente</th>
-                            <th class="border-0">Valor por pagar</th>
-                            <th class="border-0">Vencimento</th>
-                            <th class="border-0 text-center">Atraso</th>
-                            <th class="border-0">Contacto</th>
+                            <th class="ps-4 border-0">Credor</th>
+                            <th class="border-0">Modalidade</th>
+                            <th class="border-0 text-end">Saldo Aberto (MT)</th>
+                            <th class="border-0">1.º Vencimento</th>
+                            <th class="border-0 text-center">Status</th>
+                            <th class="border-0 text-end pe-4">Ações</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @{
-                            var vencimentosProximosList = ViewBag.VencimentosProximos as List<Analise.Models.AmortizacaoModel>;
-                        }
-                        @if (vencimentosProximosList != null && vencimentosProximosList.Any())
+                        @if (listaDividasResumo.Any())
                         {
-                            foreach (var item in vencimentosProximosList)
+                            foreach (var divida in listaDividasResumo.Take(5))
                             {
-                                // CORREÇÃO AQUI: Invertido para mostrar os dias restantes em negativo (ex: -30 dias)
-                                int diasRestantes = (item.Vencimento.Date - DateTime.Today).Days;
-                                decimal valorTotal = item.PrincipalPorPagar + item.JuroPorPagar + item.MultaPorPagar;
+                                var estaQuitada = divida.ValorVigente <= 0 || divida.EstadoId == 5;
                                 <tr>
-                                    <td class="ps-3 fw-semibold text-dark">
-                                        <i class="fa-solid fa-user text-success me-2"></i>@(item.Pedido?.Entidade?.Nome ?? "N/D")
-                                    </td>
-                                    <td class="fw-semibold">MT @valorTotal.ToString("N2")</td>
-                                    <td>@item.Vencimento.ToString("dd MMM yyyy")</td>
+                                    <td class="ps-4 fw-semibold text-dark">@(divida.Entidade?.Nome ?? $"Credor #{divida.EntidadeId}")</td>
+                                    <td class="text-secondary">@ObterNomeModalidade(divida.TipoPrestacao)</td>
+                                    <td class="text-end fw-bold text-dark">@divida.ValorVigente.ToString("N2")</td>
+                                    <td>@divida.DataPrimeiroVencimento.ToString("dd/MM/yyyy")</td>
                                     <td class="text-center">
-                                        <span class="badge bg-secondary-subtle text-secondary px-2 py-1">
-                                            -@diasRestantes dias
-                                        </span>
+                                        @if (estaQuitada)
+                                        {
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">Liquidada</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1">Vigente</span>
+                                        }
                                     </td>
-                                    <td>@(item.Pedido?.Entidade?.Telefone ?? "N/D")</td>
+                                    <td class="text-end pe-4">
+                                        <a asp-controller="Pedido" asp-action="Detalhes" asp-route-id="@divida.Id" class="btn btn-sm btn-light border me-1" title="Detalhes">
+                                            <i class="fa-regular fa-eye text-primary"></i>
+                                        </a>
+                                        @if (!estaQuitada)
+                                        {
+                                            <a asp-controller="Pedido" asp-action="Pagamento" asp-route-id="@divida.Id" class="btn btn-sm btn-light border" title="Registar Pagamento">
+                                                <i class="fa-solid fa-money-bill-wave text-success"></i>
+                                            </a>
+                                        }
+                                    </td>
                                 </tr>
                             }
                         }
                         else
                         {
-                            <tr><td colspan="5" class="text-center text-muted py-3">Sem vencimentos próximos registados.</td></tr>
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">Nenhuma dívida registada para exibir.</td>
+                            </tr>
                         }
                     </tbody>
                 </table>
             </div>
-            <div class="p-2 text-center border-top">
-                <a asp-controller="Conta" asp-action="Ver" class="text-success text-decoration-none fw-bold small">Ver todas <i class="fa-solid fa-arrow-right ms-1"></i></a>
+            <div class="p-3 px-4 border-top d-flex justify-content-between align-items-center bg-light bg-opacity-50 small">
+                <span class="fw-bold text-dark">Total em Aberto:</span>
+                <span class="fw-bold text-dark fs-6">@saldoEmAberto.ToString("N2") MT</span>
             </div>
         </div>
     </div>
 
-    <!-- Pagamentos pendentes -->
-    <div class="col-12 col-xl-6">
-        <div class="sg-card p-0">
-            <div class="p-3 d-flex justify-content-between align-items-center border-bottom">
-                <h6 class="fw-bold text-dark m-0"><i class="fa-regular fa-credit-card me-2 text-success"></i>Pagamentos pendentes</h6>
+    <div class="col-12 col-xl-4">
+        <div class="gd-card p-4 d-flex flex-column justify-content-between">
+            <div>
+                <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-bell text-warning me-2"></i>Lembretes</h6>
+
+                @if (pagamentosPendentesList.Any() || vencimentosProximosList.Any())
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @foreach (var p in pagamentosPendentesList.Take(2))
+                        {
+                            int diasAtraso = Math.Max(0, (DateTime.Today - p.Vencimento.Date).Days);
+                            decimal valorPendente = Math.Max(0m, p.TotalPorPagar);
+                            <div class="d-flex align-items-start justify-content-between gap-2 pb-2 border-bottom">
+                                <div class="d-flex align-items-start gap-2">
+                                    <span class="gd-dot bg-danger"></span>
+                                    <div>
+                                        <div class="fw-bold text-dark small">Em atraso há @diasAtraso d: @valorPendente.ToString("N2") MT</div>
+                                        <div class="text-secondary small">@(p.Pedido?.Entidade?.Nome ?? "Credor")</div>
+                                    </div>
+                                </div>
+                                <i class="fa-regular fa-calendar text-muted small mt-1"></i>
+                            </div>
+                        }
+
+                        @foreach (var v in vencimentosProximosList.Take(2))
+                        {
+                            int diasRestantes = Math.Max(0, (v.Vencimento.Date - DateTime.Today).Days);
+                            decimal valorProximo = Math.Max(0m, v.TotalPorPagar);
+                            <div class="d-flex align-items-start justify-content-between gap-2 pb-2 border-bottom">
+                                <div class="d-flex align-items-start gap-2">
+                                    <span class="gd-dot bg-primary"></span>
+                                    <div>
+                                        <div class="fw-bold text-dark small">
+                                            @(diasRestantes == 0 ? "Vence hoje" : $"Faltam {diasRestantes} dias"): @valorProximo.ToString("N2") MT
+                                        </div>
+                                        <div class="text-secondary small">@(v.Pedido?.Entidade?.Nome ?? "Credor")</div>
+                                    </div>
+                                </div>
+                                <i class="fa-regular fa-calendar text-muted small mt-1"></i>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-muted small py-4 text-center">Sem lembretes de vencimento no momento.</div>
+                }
             </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle m-0" style="font-size: 13px;">
-                    <thead class="bg-light text-secondary">
-                        <tr>
-                            <th class="ps-3 border-0">Cliente</th>
-                            <th class="border-0">Valor por pagar</th>
-                            <th class="border-0">Vencimento</th>
-                            <th class="border-0 text-center">Atraso</th>
-                            <th class="border-0">Contacto</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @{
-                            var pagamentosPendentesList = ViewBag.PagamentosPendentes as List<Analise.Models.AmortizacaoModel>;
-                        }
-                        @if (pagamentosPendentesList != null && pagamentosPendentesList.Any())
-                        {
-                            foreach (var item in pagamentosPendentesList)
-                            {
-                                int diasAtraso = (DateTime.Today - item.Vencimento.Date).Days;
-                                decimal valorTotal = item.PrincipalPorPagar + item.JuroPorPagar + item.MultaPorPagar;
-                                <tr>
-                                    <td class="ps-3 fw-semibold text-dark">
-                                        <i class="fa-solid fa-user text-danger me-2"></i>@(item.Pedido?.Entidade?.Nome ?? "N/D")
-                                    </td>
-                                    <td class="fw-semibold">MT @valorTotal.ToString("N2")</td>
-                                    <td>@item.Vencimento.ToString("dd MMM yyyy")</td>
-                                    <td class="text-center">
-                                        <span class="badge bg-danger-subtle text-danger px-2 py-1 fw-bold">
-                                            +@diasAtraso dias
-                                        </span>
-                                    </td>
-                                    <td>@(item.Pedido?.Entidade?.Telefone ?? "N/D")</td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="5" class="text-center text-muted py-3">Nenhum pagamento pendente em atraso.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>           
+
+            <div class="text-center pt-3">
+                <a asp-controller="Pedido" asp-action="Ver" class="text-primary text-decoration-none fw-bold small">
+                    Ver todos <i class="fa-solid fa-arrow-right ms-1"></i>
+                </a>
+            </div>
         </div>
     </div>
 </div>
 
-<!-- CANAIS E LINHAS DE CRÉDITO -->
-<div class="row g-3">
-    <div class="col-12 col-lg-6">
-        <div class="sg-card bg-white p-4 shadow-sm rounded-4 border-0 h-100">
-            <h6 class="fw-bold text-dark mb-3">Meios de pagamento</h6>
-            <div class="d-flex flex-wrap gap-2 align-items-center">
-
-                <!-- M-Pesa -->
-                <div class="sg-partner-box px-3 py-2 border rounded-3 bg-white d-flex align-items-center gap-2 shadow-sm">
-                    <span class="badge bg-danger rounded-circle p-1" style="width: 8px; height: 8px;"></span>
-                    <span class="fw-bold text-danger" style="font-size: 13px;">M-Pesa</span>
-                </div>
-
-                <!-- E-Mola -->
-                <div class="sg-partner-box px-3 py-2 border rounded-3 bg-white d-flex align-items-center gap-2 shadow-sm">
-                    <span class="badge rounded-circle p-1" style="width: 8px; height: 8px; background-color: #ff6600;"></span>
-                    <span class="fw-bold" style="color: #ff6600; font-size: 13px;">E-Mola</span>
-                </div>
-
-                <!-- BCI -->
-                <div class="sg-partner-box px-3 py-2 border rounded-3 bg-white d-flex align-items-center gap-2 shadow-sm">
-                    <span class="badge rounded-circle p-1" style="width: 8px; height: 8px; background-color: #ff7700;"></span>
-                    <span class="fw-bold" style="color: #ff7700; font-size: 13px;">BCI</span>
-                </div>
-
-                <!-- Millennium bim -->
-                <div class="sg-partner-box px-3 py-2 border rounded-3 bg-white d-flex align-items-center gap-2 shadow-sm">
-                    <span class="badge rounded-circle p-1" style="width: 8px; height: 8px; background-color: #8b0000;"></span>
-                    <span class="fw-bold" style="color: #8b0000; font-size: 12px;">Millennium</span>
-                </div>
-
-                <!-- Standard Bank -->
-                <div class="sg-partner-box px-3 py-2 border rounded-3 bg-white d-flex align-items-center gap-2 shadow-sm">
-                    <span class="badge rounded-circle p-1" style="width: 8px; height: 8px; background-color: #002D62;"></span>
-                    <span class="fw-bold" style="color: #002D62; font-size: 12px;">Standard Bank</span>
-                </div>
-
-                <!-- Absa -->
-                <div class="sg-partner-box px-3 py-2 border rounded-3 bg-white d-flex align-items-center gap-2 shadow-sm">
-                    <span class="badge bg-danger rounded-circle p-1" style="width: 8px; height: 8px;"></span>
-                    <span class="fw-bold text-danger" style="font-size: 13px;">Absa</span>
-                </div>
-
-                <!-- Caixa -->
-                <div class="sg-partner-box px-3 py-2 border rounded-3 bg-white d-flex align-items-center gap-2 shadow-sm">
-                    <span class="badge rounded-circle p-1" style="width: 8px; height: 8px; background-color: #004c99;"></span>
-                    <span class="fw-bold" style="color: #004c99; font-size: 12px;">Caixa</span>
-                </div>
-
-            </div>
-        </div>
+<!-- BARRA DE AÇÕES RÁPIDAS -->
+<div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5">
+    <div class="col">
+        <a asp-controller="Pedido" asp-action="Criar" class="gd-action-tile">
+            <span class="gd-action-icon bg-success"><i class="fa-solid fa-plus"></i></span>
+            <span>Registar Dívida</span>
+        </a>
     </div>
-
-    <div class="col-12 col-lg-6">
-        <div class="sg-card bg-white p-4 shadow-sm rounded-4 border-0 h-100">
-            <h6 class="fw-bold text-dark mb-3">Linhas de Crédito</h6>
-            <div class="row g-2">
-                <!-- Micro -->
-                <div class="col">
-                    <div class="sg-partner-box d-flex align-items-center justify-content-center gap-2 py-2 px-2 border rounded-3 bg-light" style="font-size: 13px;">
-                        <i class="fa-solid fa-store text-success"></i> <span class="fw-semibold text-dark">Micro</span>
-                    </div>
-                </div>
-
-                <!-- Consumo -->
-                <div class="col">
-                    <div class="sg-partner-box d-flex align-items-center justify-content-center gap-2 py-2 px-2 border rounded-3 bg-light" style="font-size: 13px;">
-                        <i class="fa-solid fa-wallet text-warning"></i> <span class="fw-semibold text-dark">Consumo</span>
-                    </div>
-                </div>
-
-                <!-- Habitação -->
-                <div class="col">
-                    <div class="sg-partner-box d-flex align-items-center justify-content-center gap-2 py-2 px-2 border rounded-3 bg-light" style="font-size: 13px;">
-                        <i class="fa-solid fa-house text-primary"></i> <span class="fw-semibold text-dark">Habitação</span>
-                    </div>
-                </div>
-
-                <!-- PME -->
-                <div class="col">
-                    <div class="sg-partner-box d-flex align-items-center justify-content-center gap-2 py-2 px-2 border rounded-3 bg-light" style="font-size: 13px;">
-                        <i class="fa-solid fa-briefcase text-info"></i> <span class="fw-semibold text-dark">PME</span>
-                    </div>
-                </div>
-
-                <!-- Outras -->
-                <div class="col">
-                    <div class="sg-partner-box d-flex align-items-center justify-content-center py-2 px-2 border rounded-3 bg-light text-muted fw-semibold" style="font-size: 13px;">
-                        ... Outras
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="col">
+        <a asp-controller="Pedido" asp-action="Ver" class="gd-action-tile">
+            <span class="gd-action-icon bg-primary"><i class="fa-regular fa-credit-card"></i></span>
+            <span>Registar Pagamento</span>
+        </a>
+    </div>
+    <div class="col">
+        <a asp-controller="Relatorio" asp-action="Index" class="gd-action-tile">
+            <span class="gd-action-icon" style="background-color: #7c3aed;"><i class="fa-solid fa-chart-column"></i></span>
+            <span>Gerar Relatório</span>
+        </a>
+    </div>
+    <div class="col">
+        <a asp-controller="Pedido" asp-action="Ver" class="gd-action-tile">
+            <span class="gd-action-icon bg-warning"><i class="fa-solid fa-bell"></i></span>
+            <span>Definir Alerta</span>
+        </a>
+    </div>
+    <div class="col">
+        <a asp-controller="Entidade" asp-action="Ver" class="gd-action-tile">
+            <span class="gd-action-icon" style="background-color: #0d9488;"><i class="fa-solid fa-users"></i></span>
+            <span>Gerir Credores</span>
+        </a>
     </div>
 </div>
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        const carteiraLabels = @Html.Raw(ViewBag.CarteiraLabels ?? "[]");
-        const carteiraValores = @Html.Raw(ViewBag.CarteiraValores ?? "[]");
+        const evolucaoLabels = @Html.Raw(ViewBag.CarteiraLabels ?? "[]");
+        const evolucaoValores = @Html.Raw(ViewBag.CarteiraValores ?? "[]");
+        const categoriaLabels = @Html.Raw(ViewBag.OperacoesChaveLabels ?? "[]");
+        const categoriaValores = @Html.Raw(ViewBag.OperacoesChaveValores ?? "[]");
 
-        new Chart(document.getElementById('sgVendasChart'), {
+        new Chart(document.getElementById('gdCategoriaChart'), {
+            type: 'doughnut',
+            data: {
+                labels: categoriaLabels.length ? categoriaLabels : ['Prestações Fixas', 'Juro s/ Capital', 'Parcela Única'],
+                datasets: [{
+                    data: categoriaValores.length ? categoriaValores : [1, 0, 0],
+                    backgroundColor: ['#1d70e8', '#16a34a', '#f59e0b', '#8b5cf6', '#06b6d4'],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '65%',
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { usePointStyle: true, boxWidth: 8, font: { size: 12 } }
+                    }
+                }
+            }
+        });
+
+        new Chart(document.getElementById('gdEvolucaoChart'), {
             type: 'line',
             data: {
-                labels: carteiraLabels,
+                labels: evolucaoLabels,
                 datasets: [{
-                    label: 'Carteira Vigente (MT)',
-                    data: carteiraValores,
-                    borderColor: '#079b62',
-                    backgroundColor: 'rgba(7, 155, 98, 0.08)',
+                    label: 'Evolução das Dívidas (MT)',
+                    data: evolucaoValores,
+                    borderColor: '#1d70e8',
+                    backgroundColor: 'rgba(29, 112, 232, 0.12)',
                     fill: true,
-                    tension: 0.4,
+                    tension: 0.35,
                     borderWidth: 2.5,
                     pointRadius: 4,
-                    pointBackgroundColor: '#079b62'
+                    pointBackgroundColor: '#1d70e8'
                 }]
             },
             options: {
@@ -472,33 +462,9 @@
                     y: {
                         beginAtZero: true,
                         grid: { color: '#f1f5f9' },
-                        ticks: { callback: v => (v / 1000) + 'k MT' }
+                        ticks: { callback: v => (v >= 1000 ? (v / 1000) + 'k' : v) }
                     },
                     x: { grid: { display: false } }
-                }
-            }
-        });
-
-        new Chart(document.getElementById('sgRamosChart'), {
-            type: 'doughnut',
-            data: {
-                labels: @Html.Raw(ViewBag.OperacoesChaveLabels ?? "[]"),
-                datasets: [{
-                    data: @Html.Raw(ViewBag.OperacoesChaveValores ?? "[]"),
-                    backgroundColor: ['#079b62', '#3b82f6', '#f59e0b', '#20c997', '#ef4444'],
-                    borderWidth: 2,
-                    borderColor: '#fff'
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                cutout: '70%',
-                plugins: {
-                    legend: {
-                        position: 'right',
-                        labels: { usePointStyle: true, boxWidth: 8 }
-                    }
                 }
             }
         });

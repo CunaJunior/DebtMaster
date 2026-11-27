@@ -1,12 +1,13 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
-COPY ["Cred.csproj", "./"]
-RUN dotnet restore "Cred.csproj"
+COPY ["Debt.csproj", "./"]
+RUN dotnet restore "./Debt.csproj"
 COPY . .
-RUN dotnet publish "Cred.csproj" -c Release -o /app/publish
+RUN dotnet publish "./Debt.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
 WORKDIR /app
 EXPOSE 8080
+ENV ASPNETCORE_URLS=http://+:8080
 COPY --from=build /app/publish .
-ENTRYPOINT ["dotnet", "Cred.dll"]
+ENTRYPOINT ["dotnet", "Debt.dll"]

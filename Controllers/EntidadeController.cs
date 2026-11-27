@@ -3,13 +3,12 @@ using Analise.Helper;
 using Analise.Models;
 using Analise.Repositorio;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
+using QuestPDF.Fluent;
 using QuestPDF.Helpers;
-using System.Diagnostics.Contracts;
+using System;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using QuestPDF.Fluent;
-using QuestPDF.Infrastructure;
 
 namespace Analise.Controllers
 {
@@ -20,16 +19,16 @@ namespace Analise.Controllers
         private readonly ISessao _sessao;
         private readonly IWebHostEnvironment _webHostEnvironment;
 
-        public EntidadeController(IEntidadeRepositorio entidadeRepositorio, 
+        public EntidadeController(
+            IEntidadeRepositorio entidadeRepositorio,
             ISessao sessao,
-             IWebHostEnvironment webHostEnvironment)
+            IWebHostEnvironment webHostEnvironment)
         {
             _webHostEnvironment = webHostEnvironment;
             _entidadeRepositorio = entidadeRepositorio;
             _sessao = sessao;
         }
 
-        // Método para carregar a página de Detalhes com base no ID
         public IActionResult Detalhes(int id)
         {
             var entidade = _entidadeRepositorio.ListarPorId(id);
@@ -37,7 +36,7 @@ namespace Analise.Controllers
             if (entidade == null)
             {
                 TempData["MensagemErro"] = "Entidade não encontrada!";
-                return RedirectToAction("Criar");
+                return RedirectToAction("Ver");
             }
 
             var viewModel = new EntidadeViewModel
@@ -50,67 +49,58 @@ namespace Analise.Controllers
 
         public IActionResult Ver()
         {
-            int usuarioId = HttpContext.Session.GetInt32("UsuarioId") ?? 0;
-
             var viewModel = new EntidadeViewModel
             {
                 EntidadeNome = new EntidadeModel(),
-                ListaEntidades = _entidadeRepositorio.BuscarTodos(),
+                ListaEntidades = _entidadeRepositorio.BuscarTodos()
             };
 
             return View(viewModel);
         }
 
+        [HttpGet]
         public IActionResult Criar()
         {
-            int usuarioId = HttpContext.Session.GetInt32("UsuarioId") ?? 0;
-
-            var viewModel = new EntidadeViewModel
+            var entidade = new EntidadeModel
             {
-                EntidadeNome = new EntidadeModel(),
-                ListaEntidades = _entidadeRepositorio.BuscarTodos(),
+                Ativo = true,
+                TipoCliente = "Individual"
             };
 
-            return View(viewModel);
+            return View(entidade);
         }
 
+        [HttpGet]
         public IActionResult Editar(int id)
         {
-            int usuarioId = HttpContext.Session.GetInt32("UsuarioId") ?? 0;
-
             var entidade = _entidadeRepositorio.ListarPorId(id);
 
             if (entidade == null)
             {
                 TempData["MensagemErro"] = "Entidade não encontrada!";
-                return RedirectToAction("Criar");
+                return RedirectToAction("Ver");
             }
 
-            EntidadeViewModel viewModel = new EntidadeViewModel
-            {
-                EntidadeNome = entidade
-            };
-
-            return View(viewModel);
+            return View(entidade);
         }
 
-        // Endpoint AJAX para verificar duplicidade de NUIT ou Documento
+        // Endpoint AJAX para verificar duplicidade de NUIT
         [HttpGet]
-        public IActionResult VerificarDuplicado(string nuit, string nrDocumento, int? idAtual)
+        public IActionResult VerificarDuplicado(string nuit, int? idAtual)
         {
-            int usuarioId = HttpContext.Session.GetInt32("UsuarioId") ?? 0;
-            if (usuarioId == 0)
+            if (string.IsNullOrWhiteSpace(nuit))
             {
-                // Opcional: validar sessão se necessário
+                return Json(new { encontrado = false });
             }
 
-            var todasEntidades = _entidadeRepositorio.BuscarTodos();
+            string nuitLimpo = nuit.Trim();
 
-            var entidadeExistente = todasEntidades.FirstOrDefault(e =>
-                (idAtual == null || e.Id != idAtual.Value) &&
-                ((!string.IsNullOrEmpty(nuit) && e.Nuit == nuit) ||
-                 (!string.IsNullOrEmpty(nrDocumento) && e.NrDocumento == nrDocumento))
-            );
+            var entidadeExistente = _entidadeRepositorio.BuscarTodos()
+                .FirstOrDefault(e =>
+                    (!idAtual.HasValue || e.Id != idAtual.Value) &&
+                    !string.IsNullOrWhiteSpace(e.Nuit) &&
+                    e.Nuit.Trim() == nuitLimpo
+                );
 
             if (entidadeExistente != null)
             {
@@ -119,9 +109,8 @@ namespace Analise.Controllers
                     encontrado = true,
                     id = entidadeExistente.Id,
                     nome = entidadeExistente.Nome,
+                    tipoCliente = entidadeExistente.TipoCliente,
                     nuit = entidadeExistente.Nuit,
-                    tipoDocumento = entidadeExistente.Documento,
-                    nrDocumento = entidadeExistente.NrDocumento,
                     telefone = entidadeExistente.Telefone
                 });
             }
@@ -130,43 +119,44 @@ namespace Analise.Controllers
         }
 
         [HttpPost]
-        public IActionResult Criar(EntidadeViewModel model)
+        [ValidateAntiForgeryToken]
+        public IActionResult Criar(EntidadeModel model)
         {
             int usuarioId = HttpContext.Session.GetInt32("UsuarioId") ?? 0;
 
             try
             {
-                // Correção: A gravação deve ocorrer quando o ModelState é VÁLIDO
                 if (!ModelState.IsValid)
                 {
-                    model.EntidadeNome.UsuarioId = usuarioId;
-                    _entidadeRepositorio.Adicionar(model.EntidadeNome);
+                    model.UsuarioId = usuarioId > 0 ? usuarioId : null;
+                    model.DataCadastro = DateTimeOffset.Now;
+
+                    _entidadeRepositorio.Adicionar(model);
 
                     TempData["MensagemSucesso"] = "Registado com sucesso!";
-                    return RedirectToAction("Criar");
+                    return RedirectToAction("Ver");
                 }
 
-                model.ListaEntidades = _entidadeRepositorio.BuscarTodos();
                 return View(model);
             }
             catch (Exception erro)
             {
                 TempData["MensagemErro"] = $"Erro ao registar: {erro.Message}";
-                return RedirectToAction("Criar");
+                return View(model);
             }
         }
 
         [HttpPost]
-        public async Task<IActionResult> Editar(EntidadeViewModel model)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Editar(EntidadeModel model)
         {
             int usuarioId = HttpContext.Session.GetInt32("UsuarioId") ?? 0;
 
             try
             {
-                // Correção: A atualização deve ocorrer quando o ModelState é VÁLIDO
                 if (ModelState.IsValid)
                 {
-                    var entidadeExistente = _entidadeRepositorio.ListarPorId(model.EntidadeNome.Id);
+                    var entidadeExistente = _entidadeRepositorio.ListarPorId(model.Id);
 
                     if (entidadeExistente == null)
                     {
@@ -174,8 +164,19 @@ namespace Analise.Controllers
                         return RedirectToAction("Ver");
                     }
 
-                    model.EntidadeNome.UsuarioId = usuarioId;
-                    _entidadeRepositorio.Actualizar(model.EntidadeNome);
+                    // Atualiza apenas os campos editáveis preservando DataCadastro
+                    entidadeExistente.Nome = model.Nome;
+                    entidadeExistente.Nuit = model.Nuit;
+                    entidadeExistente.TipoCliente = model.TipoCliente;
+                    entidadeExistente.Telefone = model.Telefone;
+                    entidadeExistente.Alternativo = model.Alternativo;
+                    entidadeExistente.Email = model.Email;
+                    entidadeExistente.Endereco = model.Endereco;
+                    entidadeExistente.Ativo = model.Ativo;
+                    entidadeExistente.UsuarioId = usuarioId > 0 ? usuarioId : entidadeExistente.UsuarioId;
+
+                    await Task.Run(() => _entidadeRepositorio.Actualizar(entidadeExistente));
+
                     TempData["MensagemSucesso"] = "Actualizado com sucesso!";
                     return RedirectToAction("Ver");
                 }
@@ -185,9 +186,10 @@ namespace Analise.Controllers
             catch (Exception erro)
             {
                 TempData["MensagemErro"] = $"Ops, erro ao actualizar dados! Detalhes: {erro.Message}";
-                return RedirectToAction("Editar", new { id = model.EntidadeNome.Id });
+                return RedirectToAction("Editar", new { id = model.Id });
             }
         }
+
         [HttpGet]
         public IActionResult GerarFichaClientePdf(int id)
         {
@@ -202,11 +204,10 @@ namespace Analise.Controllers
             string numeroProcesso = $"CLI-{DateTime.Now:yyyyMMdd}-{entidade.Id}";
             string tituloFicha = isEmpresa ? "FICHA DE CLIENTE EMPRESARIAL" : "FICHA DE CLIENTE PARTICULAR";
 
-            // Carregar imagens do disco
-            byte[] logoBytes = System.IO.File.Exists(Path.Combine(_webHostEnvironment.WebRootPath, "images", "logo.png"))
+            byte[]? logoBytes = System.IO.File.Exists(Path.Combine(_webHostEnvironment.WebRootPath, "images", "logo.png"))
                 ? System.IO.File.ReadAllBytes(Path.Combine(_webHostEnvironment.WebRootPath, "images", "logo.png")) : null;
 
-            byte[] marcaDaguaBytes = System.IO.File.Exists(Path.Combine(_webHostEnvironment.WebRootPath, "images", "MarcaAgua.png"))
+            byte[]? marcaDaguaBytes = System.IO.File.Exists(Path.Combine(_webHostEnvironment.WebRootPath, "images", "MarcaAgua.png"))
                 ? System.IO.File.ReadAllBytes(Path.Combine(_webHostEnvironment.WebRootPath, "images", "MarcaAgua.png")) : null;
 
             var documentoPdf = Document.Create(container =>
@@ -220,14 +221,12 @@ namespace Analise.Controllers
                     page.MarginRight(36);
                     page.DefaultTextStyle(x => x.FontFamily("Lato").FontSize(9.5f).FontColor("#172b4d"));
 
-                    // Rodapé Oficial Institucional usando a constante da classe do timbrado
                     page.Footer().AlignCenter().Column(col =>
                     {
                         col.Item().LineHorizontal(1f).LineColor("#b89735");
                         col.Item().PaddingTop(4).Text(PadraoTimbradoComponent.RodapeTimbrado).FontSize(10.5f).FontColor("#079b62").Bold();
                     });
 
-                    // Camadas (Marca d'água no fundo + Conteúdo principal à frente)
                     page.Content().Layers(layers =>
                     {
                         if (marcaDaguaBytes != null)
@@ -256,104 +255,71 @@ namespace Analise.Controllers
                                     {
                                         inner.Item().Row(row =>
                                         {
-                                            row.RelativeItem(8).Text(t => { t.Span(isEmpresa ? "Razão Social: " : "Nome Completo: ").Bold(); t.Span(entidade.Nome ?? "N/A"); });
-                                            row.RelativeItem(4).Text(t => { t.Span("Tipo: ").Bold(); t.Span(tipoClienteStr); });
-                                        });
-                                        inner.Item().PaddingTop(3).Row(row =>
-                                        {
-                                            row.RelativeItem(6).Text(t => { t.Span("NUIT: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.Nuit) ? "-" : entidade.Nuit); });
-                                            row.RelativeItem(6).Text(t => { t.Span("Estado: ").Bold(); t.Span(entidade.Ativo ? "Ativo" : "Inativo"); });
-                                        });
-                                        inner.Item().PaddingTop(3).Row(row =>
-                                        {
-                                            row.RelativeItem(6).Text(t => { t.Span($"{entidade.Documento ?? "Documento"} nº: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.NrDocumento) ? "-" : entidade.NrDocumento); });
-                                            row.RelativeItem(6).Text(t => { t.Span("Local de Emissão: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.LocalEmissao) ? "-" : entidade.LocalEmissao); });
-                                        });
-                                        inner.Item().PaddingTop(3).Row(row =>
-                                        {
-                                            row.RelativeItem(6).Text(t => { t.Span("Data de Emissão: ").Bold(); t.Span(entidade.Emissao.HasValue ? entidade.Emissao.Value.ToString("dd/MM/yyyy") : "-"); });
-                                            row.RelativeItem(6).Text(t => { t.Span("Validade: ").Bold(); t.Span(entidade.Validade.HasValue ? entidade.Validade.Value.ToString("dd/MM/yyyy") : "-"); });
-                                        });
-                                        inner.Item().PaddingTop(3).Row(row =>
-                                        {
-                                            row.RelativeItem(6).Text(t => { t.Span(isEmpresa ? "Data de Constituição: " : "Data de Nascimento: ").Bold(); t.Span(entidade.Aniversario.HasValue ? entidade.Aniversario.Value.ToString("dd/MM/yyyy") : "-"); });
-                                            row.RelativeItem(6).Text(t => { t.Span(isEmpresa ? "Cidade / Sede: " : "Naturalidade: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.Naturalidade) ? "-" : entidade.Naturalidade); });
-                                        });
-
-                                        if (!isEmpresa)
-                                        {
-                                            inner.Item().PaddingTop(3).Row(row =>
+                                            row.RelativeItem(8).Text(t =>
                                             {
-                                                row.RelativeItem(6).Text(t => { t.Span("Género: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.Genero) ? "-" : entidade.Genero); });
-                                                row.RelativeItem(6).Text(t => { t.Span("Estado Civil: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.EstadoCivil) ? "-" : entidade.EstadoCivil); });
+                                                t.Span(isEmpresa ? "Razão Social: " : "Nome Completo: ").Bold();
+                                                t.Span(entidade.Nome ?? "N/A");
                                             });
-                                        }
-                                    });
-
-                                    col.Item().PaddingTop(4);
-
-                                    // 2. DADOS PROFISSIONAIS (Se aplicável)
-                                    if (!isEmpresa)
-                                    {
-                                        col.Item().Background("#f5f7fb").Padding(5).Text("2. DADOS PROFISSIONAIS").Bold().FontSize(9.5f).FontColor("#172b4d");
-
-                                        col.Item().PaddingTop(3).Column(inner =>
-                                        {
-                                            inner.Item().Row(row =>
+                                            row.RelativeItem(4).Text(t =>
                                             {
-                                                row.RelativeItem(6).Text(t => { t.Span("Profissão: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.Profissao) ? "-" : entidade.Profissao); });
-                                                row.RelativeItem(6).Text(t => { t.Span("Cargo: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.Cargo) ? "-" : entidade.Cargo); });
+                                                t.Span("Tipo: ").Bold();
+                                                t.Span(tipoClienteStr);
                                             });
-                                            inner.Item().PaddingTop(3).Text(t => { t.Span("Local de Trabalho: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.LocalTrabalho) ? "-" : entidade.LocalTrabalho); });
                                         });
-
-                                        col.Item().PaddingTop(4);
-                                    }
-
-                                    // 3. FILIAÇÃO, CÔNJUGE OU REPRESENTAÇÃO LEGAL
-                                    col.Item().Background("#f5f7fb").Padding(5).Text(isEmpresa ? "3. REPRESENTAÇÃO LEGAL" : "3. FILIAÇÃO E CÔNJUGE").Bold().FontSize(9.5f).FontColor("#172b4d");
-
-                                    col.Item().PaddingTop(3).Column(inner =>
-                                    {
-                                        if (!isEmpresa)
-                                        {
-                                            inner.Item().Row(row =>
-                                            {
-                                                row.RelativeItem(6).Text(t => { t.Span("Pai: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.Pai) ? "-" : entidade.Pai); });
-                                                row.RelativeItem(6).Text(t => { t.Span("Mãe: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.Mae) ? "-" : entidade.Mae); });
-                                            });
-                                        }
-
                                         inner.Item().PaddingTop(3).Row(row =>
                                         {
-                                            row.RelativeItem(6).Text(t => { t.Span(isEmpresa ? "Representante Legal: " : "Cônjuge: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.Conjuge) ? "-" : entidade.Conjuge); });
-                                            row.RelativeItem(6).Text(t => { t.Span("Telefone: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.TelefoneConjuge) ? "-" : entidade.TelefoneConjuge); });
+                                            row.RelativeItem(6).Text(t =>
+                                            {
+                                                t.Span("NUIT: ").Bold();
+                                                t.Span(string.IsNullOrWhiteSpace(entidade.Nuit) ? "-" : entidade.Nuit);
+                                            });
+                                            row.RelativeItem(6).Text(t =>
+                                            {
+                                                t.Span("Estado: ").Bold();
+                                                t.Span(entidade.Ativo ? "Ativo" : "Inativo");
+                                            });
                                         });
                                     });
-
-                                    col.Item().PaddingTop(4);
 
                                     // 4. LOCALIZAÇÃO E CONTACTOS
                                     col.Item().Background("#f5f7fb").Padding(5).Text("4. LOCALIZAÇÃO E CONTACTOS").Bold().FontSize(9.5f).FontColor("#172b4d");
 
                                     col.Item().PaddingTop(3).Column(inner =>
                                     {
-                                        inner.Item().Text(t => { t.Span("Endereço Completo: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.Endereco) ? "-" : entidade.Endereco); });
+                                        inner.Item().Text(t =>
+                                        {
+                                            t.Span("Endereço Completo: ").Bold();
+                                            t.Span(string.IsNullOrWhiteSpace(entidade.Endereco) ? "-" : entidade.Endereco);
+                                        });
                                         inner.Item().PaddingTop(3).Row(row =>
                                         {
-                                            row.RelativeItem(4).Text(t => { t.Span("Principal: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.Telefone) ? "-" : entidade.Telefone); });
-                                            row.RelativeItem(4).Text(t => { t.Span("Alternativo: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.Alternativo) ? "-" : entidade.Alternativo); });
-                                            row.RelativeItem(4).Text(t => { t.Span("Email: ").Bold(); t.Span(string.IsNullOrEmpty(entidade.Email) ? "-" : entidade.Email); });
+                                            row.RelativeItem(4).Text(t =>
+                                            {
+                                                t.Span("Principal: ").Bold();
+                                                t.Span(string.IsNullOrWhiteSpace(entidade.Telefone) ? "-" : entidade.Telefone);
+                                            });
+                                            row.RelativeItem(4).Text(t =>
+                                            {
+                                                t.Span("Alternativo: ").Bold();
+                                                t.Span(string.IsNullOrWhiteSpace(entidade.Alternativo) ? "-" : entidade.Alternativo);
+                                            });
+                                            row.RelativeItem(4).Text(t =>
+                                            {
+                                                t.Span("Email: ").Bold();
+                                                t.Span(string.IsNullOrWhiteSpace(entidade.Email) ? "-" : entidade.Email);
+                                            });
                                         });
                                     });
 
                                     // LOCAL E DATA CENTRALIZADOS
                                     var culturaPt = new System.Globalization.CultureInfo("pt-PT");
-                                    col.Item().PaddingTop(15).AlignCenter().Text($"Maputo, aos {DateTime.Now.ToString("dd 'de' MMMM 'de' yyyy", culturaPt)}").FontSize(8.5f).Italic();
+                                    col.Item().PaddingTop(15).AlignCenter()
+                                        .Text($"Maputo, aos {DateTime.Now.ToString("dd 'de' MMMM 'de' yyyy", culturaPt)}")
+                                        .FontSize(8.5f).Italic();
 
                                     col.Item().PaddingTop(12);
 
-                                    // ASSINATURAS (Utilizando a constante da empresa)
+                                    // ASSINATURAS
                                     col.Item().Table(table =>
                                     {
                                         table.ColumnsDefinition(columns =>
@@ -386,7 +352,7 @@ namespace Analise.Controllers
             });
 
             byte[] bytes = documentoPdf.GeneratePdf();
-            return File(bytes, "application/pdf", "Ficha_Cliente_" + entidade.Id + ".pdf");
+            return File(bytes, "application/pdf", $"Ficha_Cliente_{entidade.Id}.pdf");
         }
     }
 }

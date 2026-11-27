@@ -1,6 +1,15 @@
 ﻿@model Analise.Models.PedidoModel
+@using Analise.Models
 @{
-    ViewData["Title"] = "Detalhes do Pedido";
+    ViewData["Title"] = $"Detalhes da Dívida #{Model.Id}";
+    var estadoEfetivo = Model.ValorVigente <= 0 ? 5 : Model.EstadoId;
+    var modalidadeTexto = Model.TipoPrestacao switch
+    {
+        TipoPrestacaoDividaEnum.ParcelaUnica => "Parcela Única",
+        TipoPrestacaoDividaEnum.PrestacoesFixas => "Prestações Fixas",
+        TipoPrestacaoDividaEnum.JuroMensalSaldoDevedor => "Juro Mensal sobre Capital Remanescente",
+        _ => "Não definida"
+    };
 }
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -10,8 +19,8 @@
     <!-- Cabeçalho da Página -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="fw-bold text-dark mb-1">Detalhes do Pedido #@Model.Id</h2>
-            <p class="text-muted small mb-0">Informações completas relativas ao pedido de crédito selecionado.</p>
+            <h2 class="fw-bold text-dark mb-1">Detalhes da Dívida #@Model.Id</h2>
+            <p class="text-muted small mb-0">Informações completas do contrato, saldos em aberto e cronograma de amortização.</p>
         </div>
         <div>
             <a asp-action="Ver" class="btn btn-outline-secondary rounded-2 px-3 d-flex align-items-center gap-2">
@@ -21,98 +30,196 @@
     </div>
 
     <!-- Cartão de Visualização -->
-    <div class="card shadow-sm border-0 rounded-4 bg-white">
+    <div class="card shadow-sm border-0 rounded-4 bg-white mb-4">
         <div class="card-body p-4">
             <div class="row g-3">
-                <!-- Entidade / Cliente -->
+                <!-- Credor / Entidade -->
                 <div class="col-md-6">
-                    <label class="form-label fw-semibold text-secondary">Entidade / Cliente</label>
-                    <input type="text" class="form-control rounded-2 shadow-sm bg-light fw-medium" readonly value="@(Model.Entidade != null ? Model.Entidade.Nome : "Entidade #" + Model.EntidadeId)" />
+                    <label class="form-label fw-semibold text-secondary">Credor / Entidade</label>
+                    <input type="text" class="form-control rounded-2 shadow-sm bg-light fw-medium" readonly
+                           value="@(Model.Entidade != null ? Model.Entidade.Nome : "Credor #" + Model.EntidadeId)" />
                 </div>
 
                 <!-- Código CRR -->
-                <div class="col-md-6">
+                <div class="col-md-3">
                     <label class="form-label fw-semibold text-secondary">Código CRR</label>
-                    <input type="text" class="form-control rounded-2 shadow-sm bg-light fw-bold text-success font-monospace" readonly value="@(Model.CRR.HasValue ? Model.CRR.Value.ToString("0") : "Não atribuído")" />
+                    <input type="text" class="form-control rounded-2 shadow-sm bg-light fw-bold text-success font-monospace" readonly
+                           value="@(Model.CRR.HasValue ? Model.CRR.Value.ToString("0") : "Não atribuído")" />
                 </div>
 
-                <!-- Gestor Responsável -->
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold text-secondary">Gestor Responsável</label>
-                    <input type="text" class="form-control rounded-2 shadow-sm bg-light" readonly value="@(Model.Gestor != null ? Model.Gestor.Login : (Model.GestorId.HasValue ? "Utilizador #" + Model.GestorId : "Não atribuído"))" />
-                </div>
-
-                <!-- Estado do Pedido -->
-                <div class="col-md-6">
+                <!-- Estado Atual -->
+                <div class="col-md-3">
                     <label class="form-label fw-semibold text-secondary">Estado Atual</label>
                     <div class="form-control rounded-2 shadow-sm bg-light">
-                        @switch (Model.EstadoId)
+                        @if (estadoEfetivo == 5)
                         {
-                            case 1:
-                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-1">Pendente</span>
-                                break;
-                            case 2:
-                                <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-2 py-1">Aprovado</span>
-                                break;
-                            case 3:
-                                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">Vigente</span>
-                                break;
-                            case 4:
-                                <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2 py-1">Liquidado</span>
-                                break;
-                            default:
-                                <span class="badge bg-light text-dark border rounded-pill px-2 py-1">Desconhecido</span>
-                                break;
+                            <span class="badge bg-success text-white rounded-pill px-2 py-1" style="background-color: #079b62 !important;">Liquidado</span>
+                        }
+                        else if (estadoEfetivo == 3)
+                        {
+                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1">Vigente</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-1">Pendente</span>
                         }
                     </div>
                 </div>
 
-                <!-- Valor do Empréstimo -->
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold text-secondary">Valor do Empréstimo (MT)</label>
-                    <input type="text" class="form-control rounded-2 shadow-sm bg-light fw-bold" readonly value="MT @Model.Valor.ToString("N2")" />
+                <!-- Modalidade de Prestação -->
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold text-secondary">Modalidade de Prestação</label>
+                    <input type="text" class="form-control rounded-2 shadow-sm bg-light fw-medium" readonly value="@modalidadeTexto" />
                 </div>
 
-                <!-- Prazo em Meses -->
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold text-secondary">Prazo (Meses)</label>
-                    <input type="text" class="form-control rounded-2 shadow-sm bg-light" readonly value="@Model.Prazo meses" />
+                <!-- 1.º Vencimento -->
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold text-secondary">1.º Vencimento</label>
+                    <input type="text" class="form-control rounded-2 shadow-sm bg-light" readonly
+                           value="@Model.DataPrimeiroVencimento.ToString("dd/MM/yyyy")" />
                 </div>
 
-                <!-- Taxa de Juro (%) -->
-                <div class="col-md-3">
-                    <label class="form-label fw-semibold text-secondary">Taxa de Juro (%)</label>
-                    <input type="text" class="form-control rounded-2 shadow-sm bg-light" readonly value="@Model.Taxa.ToString("N2") %" />
+                <!-- Utilizador Responsável -->
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold text-secondary">Registado Por</label>
+                    <input type="text" class="form-control rounded-2 shadow-sm bg-light" readonly
+                           value="@(Model.Usuario != null ? Model.Usuario.Nome : (Model.UsuarioId.HasValue ? "Utilizador #" + Model.UsuarioId : "Não atribuído"))" />
                 </div>
 
-                <!-- Prestação Mensal -->
+                <!-- Valor Inicial -->
                 <div class="col-md-3">
-                    <label class="form-label fw-semibold text-secondary">Prestação Mensal (MT)</label>
-                    <input type="text" class="form-control rounded-2 shadow-sm bg-light fw-semibold text-dark" readonly value="MT @Model.Prestacao.ToString("N2")" />
+                    <label class="form-label fw-semibold text-secondary">Valor Inicial (MT)</label>
+                    <input type="text" class="form-control rounded-2 shadow-sm bg-light fw-bold" readonly
+                           value="MT @Model.Valor.ToString("N2")" />
+                </div>
+
+                <!-- Valor Pago -->
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold text-secondary">Valor Pago (MT)</label>
+                    <input type="text" class="form-control rounded-2 shadow-sm bg-light text-success fw-semibold" readonly
+                           value="MT @Model.ValorPago.ToString("N2")" />
+                </div>
+
+                <!-- Saldo em Aberto -->
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold text-secondary">Saldo em Aberto (MT)</label>
+                    <input type="text" class="form-control rounded-2 shadow-sm bg-light fw-bold @(Model.ValorVigente > 0 ? "text-danger" : "text-success")" readonly
+                           value="MT @Model.ValorVigente.ToString("N2")" />
+                </div>
+
+                <!-- Prestação de Referência -->
+                <div class="col-md-3">
+                    <label class="form-label fw-semibold text-secondary">Prestação Ref. (MT)</label>
+                    <input type="text" class="form-control rounded-2 shadow-sm bg-light fw-semibold text-dark" readonly
+                           value="MT @Model.Prestacao.ToString("N2")" />
+                </div>
+
+                <!-- Prazo -->
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold text-secondary">Prazo (Meses / Ciclos)</label>
+                    <input type="text" class="form-control rounded-2 shadow-sm bg-light" readonly
+                           value="@Model.Prazo @(Model.Prazo == 1 ? "mês" : "meses")" />
+                </div>
+
+                <!-- Taxa de Juro -->
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold text-secondary">Taxa de Juro Mensal (%)</label>
+                    <input type="text" class="form-control rounded-2 shadow-sm bg-light" readonly
+                           value="@Model.Taxa.ToString("N2") %" />
                 </div>
 
                 <!-- Data de Cadastro -->
-                <div class="col-md-6">
-                    <label class="form-label fw-semibold text-secondary">Data de Cadastro</label>
-                    <input type="text" class="form-control rounded-2 shadow-sm bg-light" readonly value="@Model.DataCadastro.ToString("dd/MM/yyyy HH:mm")" />
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold text-secondary">Data de Registo</label>
+                    <input type="text" class="form-control rounded-2 shadow-sm bg-light" readonly
+                           value="@Model.DataCadastro.ToString("dd/MM/yyyy HH:mm")" />
                 </div>
 
-                <!-- Destino do Crédito -->
+                <!-- Descrição / Finalidade -->
                 <div class="col-md-12">
-                    <label class="form-label fw-semibold text-secondary">Destino do Crédito</label>
+                    <label class="form-label fw-semibold text-secondary">Descrição / Finalidade</label>
                     <textarea class="form-control rounded-2 shadow-sm bg-light" rows="3" readonly>@Model.Destino</textarea>
                 </div>
             </div>
 
-            <!-- Rodapé com Ações (Atualizado) -->
+            <!-- Rodapé com Ações -->
             <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
                 <a asp-action="Ver" class="btn btn-light px-4 rounded-2 text-secondary border">Voltar</a>
 
-                <!-- NOVO BOTÃO: Gerar Formulário PDF -->
+                @if (estadoEfetivo == 3 && Model.ValorVigente > 0)
+                {
+                    <a asp-action="Pagamento" asp-route-id="@Model.Id" class="btn btn-outline-success px-4 rounded-2">
+                        <i class="fa-solid fa-money-bill-wave me-1"></i> Registar Pagamento
+                    </a>
+                }
+
                 <a asp-action="GerarFormularioPedidoPdf" asp-route-id="@Model.Id" class="btn btn-success px-4 rounded-2 text-white fw-normal" style="background-color: #079b62; border-color: #079b62;">
                     <i class="fa-solid fa-file-pdf me-1"></i> Ficha PDF
                 </a>
             </div>
         </div>
     </div>
+
+    <!-- Plano de Amortização Gravado -->
+    @if (Model.PlanoAmortizacao != null && Model.PlanoAmortizacao.Any())
+    {
+        <div class="card shadow-sm border-0 rounded-4 bg-white overflow-hidden">
+            <div class="card-header bg-white border-0 pt-4 px-4">
+                <h5 class="fw-bold text-dark mb-1">
+                    <i class="fa-solid fa-table-list text-success me-2" style="color: #079b62 !important;"></i>
+                    Plano de Amortização
+                </h5>
+                <p class="text-muted small mb-0">Prestações, vencimentos e controlo de pagamentos registados.</p>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-muted small">
+                        <tr>
+                            <th class="ps-4 py-3 text-center">Nr</th>
+                            <th class="py-3">Vencimento</th>
+                            <th class="py-3 text-end">Capital (MT)</th>
+                            <th class="py-3 text-end">Juro (MT)</th>
+                            <th class="py-3 text-end">Prestação (MT)</th>
+                            <th class="py-3 text-end">Pago (MT)</th>
+                            <th class="py-3 text-end">Por Pagar (MT)</th>
+                            <th class="py-3 text-center pe-4">Situação</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.PlanoAmortizacao.OrderBy(p => p.NR))
+                        {
+                            var quitada = item.TotalPorPagar <= 0;
+                            <tr>
+                                <td class="ps-4 text-center fw-semibold">@item.NR</td>
+                                <td>@item.Vencimento.ToString("dd/MM/yyyy")</td>
+                                <td class="text-end font-monospace">@item.Capital.ToString("N2")</td>
+                                <td class="text-end font-monospace">@item.Juro.ToString("N2")</td>
+                                <td class="text-end font-monospace fw-semibold">@item.Prestacao.ToString("N2")</td>
+                                <td class="text-end font-monospace text-success">@item.PrestacaoPago.ToString("N2")</td>
+                                <td class="text-end font-monospace fw-bold @(item.TotalPorPagar > 0 ? "text-dark" : "text-success")">
+                                    @Math.Max(0, item.TotalPorPagar).ToString("N2")
+                                </td>
+                                <td class="text-center pe-4">
+                                    @if (quitada)
+                                    {
+                                        <span class="badge bg-success text-white rounded-pill px-2 py-1" style="background-color: #079b62 !important;">Pago</span>
+                                    }
+                                    else if (item.DiasAtraso > 0)
+                                    {
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-2 py-1">
+                                            Em Atraso (@item.DiasAtraso d)
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning-subtle text-warning border border-warning-subtle rounded-pill px-2 py-1">Pendente</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
 </div>

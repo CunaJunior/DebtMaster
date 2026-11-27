@@ -27,7 +27,6 @@ namespace Analise.Repositorio
         public List<UsuarioModel> BuscarTodos()
         {
             return _context.Usuarios
-                     .Include(u => u.Agencia) // inclui a agência relacionada
                      .ToList();
         }
         public UsuarioModel Adicionar(UsuarioModel usuario)
@@ -46,12 +45,6 @@ namespace Analise.Repositorio
             usuarioDB.Login = usuario.Login;
             usuarioDB.Email = usuario.Email;
             usuarioDB.Perfil = usuario.Perfil;
-            usuarioDB.CargoId = usuario.CargoId;
-
-            usuarioDB.Criar = usuario.Criar;
-            usuarioDB.Editar = usuario.Editar;
-            usuarioDB.Visualizar = usuario.Visualizar;
-            usuarioDB.Administrar = usuario.Administrar;
 
             usuarioDB.DataActualizacao = DateTime.Now;
 

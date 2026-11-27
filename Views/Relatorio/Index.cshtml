@@ -1,8 +1,17 @@
 ﻿@model dynamic
+@using Analise.Models
 @{
-    ViewData["Title"] = "Relatórios de Carteira de Crédito";
+    ViewData["Title"] = "Relatórios de Gestão de Dívidas";
     Layout = "_Layout";
-    string tipoRelatorio = ViewBag.RelatorioTipo ?? "Pendentes";
+    string tipoRelatorio = ViewBag.RelatorioTipo ?? "Vigentes";
+
+    string ObterNomeModalidade(TipoPrestacaoDividaEnum tipo) => tipo switch
+    {
+        TipoPrestacaoDividaEnum.ParcelaUnica => "Prestação única",
+        TipoPrestacaoDividaEnum.PrestacoesFixas => "Prestações fixas",
+        TipoPrestacaoDividaEnum.JuroMensalSaldoDevedor => "Juro s/ capital remanescente",
+        _ => tipo.ToString()
+    };
 }
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -13,19 +22,17 @@
     <!-- TÍTULO E BOTÃO DE EXPORTAÇÃO PDF -->
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
         <div>
-            <h2 class="fw-bold text-dark mb-1 fs-3">Relatórios de Carteira de Crédito</h2>
-            <div class="text-secondary small">Gestão analítica e consolidação dos estados da carteira de crédito</div>
+            <h2 class="fw-bold text-dark mb-1 fs-3">Relatórios de Gestão de Dívidas</h2>
+            <div class="text-secondary small">Visão analítica de dívidas vigentes, liquidadas, vencimentos, pagamentos e extrato externo</div>
         </div>
         <div>
             <a id="btnExportarPdf"
                asp-controller="Relatorio"
                asp-action="GerarCarteiraPdf"
-               asp-route-tipoRelatorio="Pendentes"
+               asp-route-tipoRelatorio="@tipoRelatorio"
                asp-route-dataInicial="@ViewBag.FiltroDataInicial"
                asp-route-dataFinal="@ViewBag.FiltroDataFinal"
-               asp-route-gestorId="@ViewBag.FiltroGestorId"
                asp-route-entidadeId="@ViewBag.FiltroEntidadeId"
-               asp-route-contaId="@ViewBag.FiltroContaId"
                class="btn btn-danger px-3 py-2 rounded-3 shadow-sm fw-bold"
                target="_blank"
                style="font-size: 13px;">
@@ -35,56 +42,32 @@
     </div>
 
     <!-- PAINEL DE FILTROS GLOBAIS -->
-    <!-- PAINEL DE FILTROS GLOBAIS (MODERN COMPACT) -->
     <div class="sg-card bg-white p-3 shadow-sm rounded-4 border-0 mb-4">
         <form asp-controller="Relatorio" asp-action="Index" method="get">
-            <div class="row g-2 align-items-center">
+            <div class="row g-2 align-items-end">
 
                 <!-- Data Inicial -->
-                <div class="col-12 col-md-auto flex-grow-1">
+                <div class="col-12 col-md-4 col-lg-3">
                     <label class="form-label text-muted small fw-semibold mb-1" style="font-size: 11px;">Data Inicial</label>
                     <input type="date" name="dataInicial" value="@ViewBag.FiltroDataInicial" class="form-control form-control-sm rounded-3 py-2 px-3 border-light bg-light" style="font-size: 13px;" />
                 </div>
 
                 <!-- Data Final -->
-                <div class="col-12 col-md-auto flex-grow-1">
+                <div class="col-12 col-md-4 col-lg-3">
                     <label class="form-label text-muted small fw-semibold mb-1" style="font-size: 11px;">Data Final</label>
                     <input type="date" name="dataFinal" value="@ViewBag.FiltroDataFinal" class="form-control form-control-sm rounded-3 py-2 px-3 border-light bg-light" style="font-size: 13px;" />
                 </div>
 
-                <!-- Gestor -->
-                <div class="col-12 col-md-auto flex-grow-1">
-                    <label class="form-label text-muted small fw-semibold mb-1" style="font-size: 11px;">Gestor</label>
-                    <select name="gestorId" class="form-select form-select-sm rounded-3 py-2 px-3 border-light bg-light" style="font-size: 13px;">
-                        <option value="">-- Todos --</option>
-                        @if (ViewBag.ListaGestores != null)
-                        {
-                            foreach (var g in ViewBag.ListaGestores)
-                            {
-                                var isSelected = (ViewBag.FiltroGestorId != null && ViewBag.FiltroGestorId == g.Id);
-                                if (isSelected)
-                                {
-                                    <option value="@g.Id" selected="selected">@g.Nome</option>
-                                }
-                                else
-                                {
-                                    <option value="@g.Id">@g.Nome</option>
-                                }
-                            }
-                        }
-                    </select>
-                </div>
-
-                <!-- Cliente -->
-                <div class="col-12 col-md-auto flex-grow-1">
-                    <label class="form-label text-muted small fw-semibold mb-1" style="font-size: 11px;">Cliente</label>
+                <!-- Credor / Entidade -->
+                <div class="col-12 col-md-4 col-lg-4">
+                    <label class="form-label text-muted small fw-semibold mb-1" style="font-size: 11px;">Credor / Entidade</label>
                     <select name="entidadeId" class="form-select form-select-sm rounded-3 py-2 px-3 border-light bg-light" style="font-size: 13px;">
                         <option value="">-- Todos --</option>
                         @if (ViewBag.ListaEntidades != null)
                         {
                             foreach (var e in ViewBag.ListaEntidades)
                             {
-                                var isSelectedEnt = (ViewBag.FiltroEntidadeId != null && ViewBag.FiltroEntidadeId == e.Id);
+                                var isSelectedEnt = (ViewBag.FiltroEntidadeId != null && (int)ViewBag.FiltroEntidadeId == (int)e.Id);
                                 if (isSelectedEnt)
                                 {
                                     <option value="@e.Id" selected="selected">@e.Nome</option>
@@ -98,31 +81,8 @@
                     </select>
                 </div>
 
-                <!-- Conta -->
-                <div class="col-12 col-md-auto flex-grow-1">
-                    <label class="form-label text-muted small fw-semibold mb-1" style="font-size: 11px;">Conta</label>
-                    <select name="contaId" class="form-select form-select-sm rounded-3 py-2 px-3 border-light bg-light" style="font-size: 13px;">
-                        <option value="">-- Todas --</option>
-                        @if (ViewBag.ListaContasFiltro != null)
-                        {
-                            foreach (var c in ViewBag.ListaContasFiltro)
-                            {
-                                var isSelectedConta = (ViewBag.FiltroContaId != null && ViewBag.FiltroContaId == c.Id);
-                                if (isSelectedConta)
-                                {
-                                    <option value="@c.Id" selected="selected">@c.Banco - @c.Conta</option>
-                                }
-                                else
-                                {
-                                    <option value="@c.Id">@c.Banco - @c.Conta</option>
-                                }
-                            }
-                        }
-                    </select>
-                </div>
-
-                <!-- Botão Filtrar (Compacto e alinhado ao fundo) -->
-                <div class="col-12 col-md-auto d-flex align-items-end mt-3 mt-md-0 pt-md-3">
+                <!-- Botão Filtrar -->
+                <div class="col-12 col-lg-2 d-flex">
                     <button type="submit" class="btn btn-sm text-white fw-semibold px-4 py-2 rounded-3 shadow-sm w-100" style="background-color: #079b62; border-color: #079b62; font-size: 13px;">
                         <i class="fa-solid fa-filter me-1"></i> Filtrar
                     </button>
@@ -132,72 +92,42 @@
         </form>
     </div>
 
-    <!-- ABAS DE ESTADOS DA CARTEIRA (MODERN COMPACT PILLS) -->
+    <!-- ABAS DE RELATÓRIOS -->
     <div class="table-responsive pb-2 mb-3 border-0">
-        <ul class="nav nav-pills flex-nowrap gap-1 bg-white p-1 rounded-4 shadow-sm border border-light" id="carteiraSubTab" role="tablist" style="min-width: max-content;">
+        <ul class="nav nav-pills flex-nowrap gap-1 bg-white p-1 rounded-4 shadow-sm border border-light" id="dividasSubTab" role="tablist" style="min-width: max-content;">
             <li class="nav-item">
-                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom active" data-bs-toggle="pill" data-bs-target="#tabPendentes" type="button" style="font-size: 13px;">
-                    <i class="fa-solid fa-clock me-1"></i> Pendentes
+                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom @(tipoRelatorio == "Vigentes" ? "active" : "")" data-bs-toggle="pill" data-bs-target="#tabVigentes" type="button" style="font-size: 13px;">
+                    <i class="fa-solid fa-file-contract me-1"></i> Dívidas Vigentes
                 </button>
             </li>
             <li class="nav-item">
-                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom" data-bs-toggle="pill" data-bs-target="#tabAprovados" type="button" style="font-size: 13px;">
-                    <i class="fa-solid fa-check-circle me-1"></i> Aprovados
+                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom @(tipoRelatorio == "Liquidados" ? "active" : "")" data-bs-toggle="pill" data-bs-target="#tabLiquidados" type="button" style="font-size: 13px;">
+                    <i class="fa-solid fa-circle-check me-1"></i> Liquidadas
                 </button>
             </li>
             <li class="nav-item">
-                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom" data-bs-toggle="pill" data-bs-target="#tabRejeitados" type="button" style="font-size: 13px;">
-                    <i class="fa-solid fa-ban me-1"></i> Rejeitados
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom" data-bs-toggle="pill" data-bs-target="#tabVigentes" type="button" style="font-size: 13px;">
-                    <i class="fa-solid fa-file-contract me-1"></i> Vigentes
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom" data-bs-toggle="pill" data-bs-target="#tabLiquidados" type="button" style="font-size: 13px;">
-                    <i class="fa-solid fa-circle-check me-1"></i> Liquidados
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom text-primary" data-bs-toggle="pill" data-bs-target="#tabDesembolsos" type="button" style="font-size: 13px;">
-                    <i class="fa-solid fa-money-bill-transfer me-1"></i> Desembolsos
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom text-success" data-bs-toggle="pill" data-bs-target="#tabVencimentosProximos" type="button" style="font-size: 13px;">
+                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom text-success @(tipoRelatorio == "VencimentosProximos" ? "active" : "")" data-bs-toggle="pill" data-bs-target="#tabVencimentosProximos" type="button" style="font-size: 13px;">
                     <i class="fa-regular fa-calendar me-1"></i> Vencimentos Próximos
                 </button>
             </li>
             <li class="nav-item">
-                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom text-warning" data-bs-toggle="pill" data-bs-target="#tabPagamentosPendentes" type="button" style="font-size: 13px;">
+                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom text-warning @(tipoRelatorio == "PagamentosPendentes" ? "active" : "")" data-bs-toggle="pill" data-bs-target="#tabPagamentosPendentes" type="button" style="font-size: 13px;">
                     <i class="fa-regular fa-credit-card me-1"></i> Pagamentos Pendentes
                 </button>
             </li>
             <li class="nav-item">
-                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom text-success" data-bs-toggle="pill" data-bs-target="#tabPagamentosFeitos" type="button" style="font-size: 13px;">
-                    <i class="fa-solid fa-circle-check me-1"></i> Pagamentos Feitos
+                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom text-success @(tipoRelatorio == "PagamentosFeitos" ? "active" : "")" data-bs-toggle="pill" data-bs-target="#tabPagamentosFeitos" type="button" style="font-size: 13px;">
+                    <i class="fa-solid fa-check-double me-1"></i> Pagamentos Feitos
                 </button>
             </li>
             <li class="nav-item">
-                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom text-dark" data-bs-toggle="pill" data-bs-target="#tabClientes" type="button" style="font-size: 13px;">
-                    <i class="fa-solid fa-users me-1"></i> Clientes
+                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom text-dark @(tipoRelatorio == "Clientes" ? "active" : "")" data-bs-toggle="pill" data-bs-target="#tabClientes" type="button" style="font-size: 13px;">
+                    <i class="fa-solid fa-users me-1"></i> Credores
                 </button>
             </li>
             <li class="nav-item">
-                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom text-primary" data-bs-toggle="pill" data-bs-target="#tabMovimentosExternos" type="button" style="font-size: 13px;">
+                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom text-primary @(tipoRelatorio == "ExtratoExterno" ? "active" : "")" data-bs-toggle="pill" data-bs-target="#tabMovimentosExternos" type="button" style="font-size: 13px;">
                     <i class="fa-solid fa-right-left me-1"></i> Extrato Externo
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom text-secondary" data-bs-toggle="pill" data-bs-target="#tabMovimentosInternos" type="button" style="font-size: 13px;">
-                    <i class="fa-solid fa-exchange-alt me-1"></i> Extrato Interno
-                </button>
-            </li>
-            <li class="nav-item">
-                <button class="nav-link rounded-3 fw-semibold px-3 py-1.5 tab-custom text-danger" data-bs-toggle="pill" data-bs-target="#tabMora" type="button" style="font-size: 13px;">
-                    <i class="fa-solid fa-triangle-exclamation me-1"></i> Mora
                 </button>
             </li>
         </ul>
@@ -205,410 +135,235 @@
 
     <div class="tab-content sg-card bg-white p-4 shadow-sm rounded-4 border-0">
 
-        <!-- TABELA: PENDENTES -->
-        <div class="tab-pane fade show active" id="tabPendentes" role="tabpanel">
-            <h5 class="fw-bold text-dark mb-3">Créditos Pendentes</h5>
+        <!-- DÍVIDAS VIGENTES -->
+        <div class="tab-pane fade @(tipoRelatorio == "Vigentes" ? "show active" : "")" id="tabVigentes" role="tabpanel">
+            <h5 class="fw-bold text-dark mb-3">Dívidas Vigentes</h5>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
                     <thead class="table-light text-secondary small">
                         <tr>
-                            <th>Gestor</th>
-                            <th>Cliente</th>
-                            <th>CRR</th>
-                            <th>Data Cadastro</th>
-                            <th class="text-end">Valor</th>
+                            <th>Credor</th>
+                            <th>Referência</th>
+                            <th>1.º Vencimento</th>
+                            <th>Modalidade</th>
+                            <th class="text-end">Valor Inicial</th>
+                            <th class="text-end">Valor Pago</th>
+                            <th class="text-end">Saldo Vigente</th>
                             <th class="text-center">Prazo</th>
                             <th class="text-end">Taxa</th>
-                            <th class="text-end">Prestação</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @if (ViewBag.Pendentes != null && ((List<PedidoModel>)ViewBag.Pendentes).Any())
+                        @{
+                            var vigentesList = (ViewBag.Vigentes as List<PedidoModel>)
+                                ?.Where(p => p.ValorVigente > 0m && p.EstadoId != 5)
+                                .ToList();
+                        }
+                        @if (vigentesList != null && vigentesList.Any())
                         {
-                            foreach (var p in (List<PedidoModel>)ViewBag.Pendentes)
+                            foreach (var p in vigentesList)
                             {
                                 <tr>
-                                    <td>@(p.Gestor?.Nome ?? "N/D")</td>
                                     <td class="fw-semibold">@(p.Entidade?.Nome ?? "N/D")</td>
-                                    <td><span class="font-monospace text-success">@p.CRR</span></td>
-                                    <td>@p.DataCadastro.ToString("dd/MM/yyyy")</td>
-                                    <td class="text-end fw-bold">MT @p.Valor.ToString("N2")</td>
+                                    <td><span class="font-monospace text-success">@(p.CRR.HasValue ? p.CRR.Value.ToString("0") : $"#{p.Id}")</span></td>
+                                    <td>@p.DataPrimeiroVencimento.ToString("dd/MM/yyyy")</td>
+                                    <td>@ObterNomeModalidade(p.TipoPrestacao)</td>
+                                    <td class="text-end fw-semibold">MT @p.Valor.ToString("N2")</td>
+                                    <td class="text-end text-success">MT @p.ValorPago.ToString("N2")</td>
+                                    <td class="text-end fw-bold text-danger">MT @Math.Max(0m, p.ValorVigente).ToString("N2")</td>
                                     <td class="text-center">@p.Prazo meses</td>
                                     <td class="text-end">@p.Taxa.ToString("N2")%</td>
-                                    <td class="text-end fw-bold text-success">MT @p.Prestacao.ToString("N2")</td>
                                 </tr>
                             }
                         }
                         else
                         {
-                            <tr><td colspan="8" class="text-center py-4 text-muted">Nenhum registo encontrado.</td></tr>
+                            <tr><td colspan="9" class="text-center py-4 text-muted">Nenhuma dívida vigente encontrada.</td></tr>
                         }
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- TABELA: APROVADOS -->
-        <div class="tab-pane fade" id="tabAprovados" role="tabpanel">
-            <h5 class="fw-bold text-dark mb-3">Créditos Aprovados</h5>
+        <!-- DÍVIDAS LIQUIDADAS -->
+        <div class="tab-pane fade @(tipoRelatorio == "Liquidados" ? "show active" : "")" id="tabLiquidados" role="tabpanel">
+            <h5 class="fw-bold text-success mb-3">Dívidas Liquidadas</h5>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
                     <thead class="table-light text-secondary small">
                         <tr>
-                            <th>Gestor</th>
-                            <th>Cliente</th>
-                            <th>CRR</th>
-                            <th>Data Cadastro</th>
-                            <th class="text-end">Valor Decisão</th>
-                            <th class="text-center">Prazo Decisão</th>
-                            <th class="text-end">Taxa Decisão</th>
-                            <th class="text-end">Prestação Decisão</th>
+                            <th>Credor</th>
+                            <th>Referência</th>
+                            <th>Data Registo</th>
+                            <th>Modalidade</th>
+                            <th class="text-end">Valor Total</th>
+                            <th class="text-end">Total Pago</th>
+                            <th class="text-center">Estado</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @if (ViewBag.Aprovados != null && ((List<PedidoModel>)ViewBag.Aprovados).Any())
+                        @{
+                            var liquidadosList = (ViewBag.Liquidados as List<PedidoModel>)
+                                ?.Where(p => p.ValorVigente <= 0m || p.EstadoId == 5)
+                                .ToList();
+                        }
+                        @if (liquidadosList != null && liquidadosList.Any())
                         {
-                            foreach (var p in (List<PedidoModel>)ViewBag.Aprovados)
+                            foreach (var p in liquidadosList)
                             {
                                 <tr>
-                                    <td>@(p.Gestor?.Nome ?? "N/D")</td>
                                     <td class="fw-semibold">@(p.Entidade?.Nome ?? "N/D")</td>
-                                    <td><span class="font-monospace text-success">@p.CRR</span></td>
+                                    <td><span class="font-monospace text-success">@(p.CRR.HasValue ? p.CRR.Value.ToString("0") : $"#{p.Id}")</span></td>
                                     <td>@p.DataCadastro.ToString("dd/MM/yyyy")</td>
-                                    <td class="text-end fw-bold">MT @(p.ValorDecisao?.ToString("N2") ?? "0.00")</td>
-                                    <td class="text-center">@p.PrazoDecisao meses</td>
-                                    <td class="text-end">@(p.TaxaDecisao?.ToString("N2") ?? "0")%</td>
-                                    <td class="text-end fw-bold text-success">MT @(p.PrestacaoDecisao?.ToString("N2") ?? "0.00")</td>
+                                    <td>@ObterNomeModalidade(p.TipoPrestacao)</td>
+                                    <td class="text-end fw-semibold">MT @p.Valor.ToString("N2")</td>
+                                    <td class="text-end fw-bold text-success">MT @p.ValorPago.ToString("N2")</td>
+                                    <td class="text-center">
+                                        <span class="badge bg-success-subtle text-success px-2 py-1 fw-bold">Liquidada</span>
+                                    </td>
                                 </tr>
                             }
                         }
                         else
                         {
-                            <tr><td colspan="8" class="text-center py-4 text-muted">Nenhum registo encontrado.</td></tr>
+                            <tr><td colspan="7" class="text-center py-4 text-muted">Nenhuma dívida liquidada encontrada.</td></tr>
                         }
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- TABELA: REJEITADOS -->
-        <div class="tab-pane fade" id="tabRejeitados" role="tabpanel">
-            <h5 class="fw-bold text-dark mb-3">Créditos Rejeitados</h5>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
-                    <thead class="table-light text-secondary small">
-                        <tr>
-                            <th>Gestor</th>
-                            <th>Cliente</th>
-                            <th>CRR</th>
-                            <th>Data Cadastro</th>
-                            <th class="text-end">Valor</th>
-                            <th class="text-center">Prazo</th>
-                            <th class="text-end">Taxa</th>
-                            <th class="text-end">Prestação</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (ViewBag.Rejeitados != null && ((List<PedidoModel>)ViewBag.Rejeitados).Any())
-                        {
-                            foreach (var p in (List<PedidoModel>)ViewBag.Rejeitados)
-                            {
-                                <tr>
-                                    <td>@(p.Gestor?.Nome ?? "N/D")</td>
-                                    <td class="fw-semibold">@(p.Entidade?.Nome ?? "N/D")</td>
-                                    <td><span class="font-monospace text-danger">@p.CRR</span></td>
-                                    <td>@p.DataCadastro.ToString("dd/MM/yyyy")</td>
-                                    <td class="text-end fw-bold">MT @p.Valor.ToString("N2")</td>
-                                    <td class="text-center">@p.Prazo meses</td>
-                                    <td class="text-end">@p.Taxa.ToString("N2")%</td>
-                                    <td class="text-end fw-bold">MT @p.Prestacao.ToString("N2")</td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="8" class="text-center py-4 text-muted">Nenhum registo encontrado.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- TABELA: VIGENTES -->
-        <div class="tab-pane fade" id="tabVigentes" role="tabpanel">
-            <h5 class="fw-bold text-dark mb-3">Créditos Vigentes</h5>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
-                    <thead class="table-light text-secondary small">
-                        <tr>
-                            <th>Gestor</th>
-                            <th>Cliente</th>
-                            <th>CRR</th>
-                            <th>Data Desembolso</th>
-                            <th class="text-end">Valor Desembolso</th>
-                            <th class="text-center">Prazo</th>
-                            <th class="text-end">Taxa</th>
-                            <th class="text-end">Prestação</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (ViewBag.Vigentes != null && ((List<PedidoModel>)ViewBag.Vigentes).Any())
-                        {
-                            foreach (var p in (List<PedidoModel>)ViewBag.Vigentes)
-                            {
-                                <tr>
-                                    <td>@(p.Gestor?.Nome ?? "N/D")</td>
-                                    <td class="fw-semibold">@(p.Entidade?.Nome ?? "N/D")</td>
-                                    <td><span class="font-monospace text-success">@p.CRR</span></td>
-                                    <td>@(p.DataDesembolso?.ToString("dd/MM/yyyy") ?? p.DataCadastro.ToString("dd/MM/yyyy"))</td>
-                                    <td class="text-end fw-bold">MT @(p.ValorDecisao?.ToString("N2") ?? "0.00")</td>
-                                    <td class="text-center">@p.PrazoDecisao meses</td>
-                                    <td class="text-end">@(p.TaxaDecisao?.ToString("N2") ?? "0")%</td>
-                                    <td class="text-end fw-bold text-primary">MT @(p.PrestacaoDecisao?.ToString("N2") ?? "0.00")</td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="8" class="text-center py-4 text-muted">Nenhum registo encontrado.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- TABELA: LIQUIDADOS -->
-        <div class="tab-pane fade" id="tabLiquidados" role="tabpanel">
-            <h5 class="fw-bold text-dark mb-3">Créditos Liquidados</h5>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
-                    <thead class="table-light text-secondary small">
-                        <tr>
-                            <th>Gestor</th>
-                            <th>Cliente</th>
-                            <th>CRR</th>
-                            <th>Data Desembolso</th>
-                            <th class="text-end">Valor Desembolso</th>
-                            <th class="text-center">Prazo</th>
-                            <th class="text-end">Taxa</th>
-                            <th class="text-end">Prestação</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (ViewBag.Liquidados != null && ((List<PedidoModel>)ViewBag.Liquidados).Any())
-                        {
-                            foreach (var p in (List<PedidoModel>)ViewBag.Liquidados)
-                            {
-                                <tr>
-                                    <td>@(p.Gestor?.Nome ?? "N/D")</td>
-                                    <td class="fw-semibold">@(p.Entidade?.Nome ?? "N/D")</td>
-                                    <td><span class="font-monospace text-muted">@p.CRR</span></td>
-                                    <td>@(p.DataDesembolso?.ToString("dd/MM/yyyy") ?? p.DataCadastro.ToString("dd/MM/yyyy"))</td>
-                                    <td class="text-end fw-bold">MT @(p.ValorDecisao?.ToString("N2") ?? "0.00")</td>
-                                    <td class="text-center">@p.PrazoDecisao meses</td>
-                                    <td class="text-end">@(p.TaxaDecisao?.ToString("N2") ?? "0")%</td>
-                                    <td class="text-end">MT @(p.PrestacaoDecisao?.ToString("N2") ?? "0.00")</td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="8" class="text-center py-4 text-muted">Nenhum registo encontrado.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- TABELA: DESEMBOLSOS -->
-        <div class="tab-pane fade" id="tabDesembolsos" role="tabpanel">
-            <h5 class="fw-bold text-primary mb-3">Créditos Desembolsados</h5>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
-                    <thead class="table-light text-secondary small">
-                        <tr>
-                            <th>Gestor</th>
-                            <th>Cliente</th>
-                            <th>CRR</th>
-                            <th>Data Desembolso</th>
-                            <th class="text-end">Valor Desembolsado</th>
-                            <th class="text-center">Prazo</th>
-                            <th class="text-end">Taxa</th>
-                            <th class="text-end">Prestação</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (ViewBag.Desembolsos != null && ((List<PedidoModel>)ViewBag.Desembolsos).Any())
-                        {
-                            foreach (var p in (List<PedidoModel>)ViewBag.Desembolsos)
-                            {
-                                <tr>
-                                    <td>@(p.Gestor?.Nome ?? "N/D")</td>
-                                    <td class="fw-semibold">@(p.Entidade?.Nome ?? "N/D")</td>
-                                    <td><span class="font-monospace text-primary">@p.CRR</span></td>
-                                    <td>@(p.DataDesembolso?.ToString("dd/MM/yyyy") ?? "N/D")</td>
-                                    <td class="text-end fw-bold">MT @(p.ValorDecisao?.ToString("N2") ?? p.Valor.ToString("N2"))</td>
-                                    <td class="text-center">@(p.PrazoDecisao > 0 ? p.PrazoDecisao : p.Prazo) meses</td>
-                                    <td class="text-end">@(p.TaxaDecisao > 0 ? p.TaxaDecisao?.ToString("N2") : p.Taxa.ToString("N2"))%</td>
-                                    <td class="text-end fw-bold text-primary">MT @(p.PrestacaoDecisao > 0 ? p.PrestacaoDecisao?.ToString("N2") : p.Prestacao.ToString("N2"))</td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="8" class="text-center py-4 text-muted">Nenhum registo encontrado para o período de desembolso selecionado.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- TABELA: VENCIMENTOS PRÓXIMOS -->
-        <div class="tab-pane fade" id="tabVencimentosProximos" role="tabpanel">
+        <!-- VENCIMENTOS PRÓXIMOS -->
+        <div class="tab-pane fade @(tipoRelatorio == "VencimentosProximos" ? "show active" : "")" id="tabVencimentosProximos" role="tabpanel">
             <h5 class="fw-bold text-success mb-3">Vencimentos Próximos</h5>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
                     <thead class="table-light text-secondary small">
                         <tr>
-                            <th>Gestor</th>
-                            <th>Cliente</th>
-                            <th>CRR</th>
-                            <th>Data Vencimento</th>
+                            <th>Credor</th>
+                            <th>Referência</th>
+                            <th>Prestação</th>
+                            <th>Vencimento</th>
                             <th class="text-end">Valor por Pagar</th>
-                            <th class="text-center">Dias Restantes</th>
+                            <th>Contacto</th>
                         </tr>
                     </thead>
                     <tbody>
                         @{
-                            var vencimentosProximosList = ViewBag.VencimentosProximos as List<Analise.Models.AmortizacaoModel>;
+                            var vencimentosProximosList = ViewBag.VencimentosProximos as List<AmortizacaoModel>;
                         }
                         @if (vencimentosProximosList != null && vencimentosProximosList.Any())
                         {
                             foreach (var item in vencimentosProximosList)
                             {
-                                int diasRestantes = (item.Vencimento.Date - DateTime.Today).Days;
-                                decimal valorTotal = item.PrincipalPorPagar + item.JuroPorPagar + item.MultaPorPagar;
                                 <tr>
-                                    <td>@(item.Pedido?.Gestor?.Nome ?? "N/D")</td>
                                     <td class="fw-semibold">@(item.Pedido?.Entidade?.Nome ?? "N/D")</td>
-                                    <td><span class="font-monospace text-danger">@(item.Pedido?.CRR.ToString() ?? "N/D")</span></td>
+                                    <td><span class="font-monospace text-success">@(item.Pedido?.CRR.HasValue == true ? item.Pedido.CRR.Value.ToString("0") : $"#{item.PedidoId}")</span></td>
+                                    <td>#@item.NR</td>
                                     <td>@item.Vencimento.ToString("dd/MM/yyyy")</td>
-                                    <td class="text-end fw-bold">MT @valorTotal.ToString("N2")</td>
-                                    <td class="text-center">
-                                        <span class="badge bg-secondary-subtle text-secondary px-2 py-1">
-                                            -@diasRestantes dias
-                                        </span>
-                                    </td>
+                                    <td class="text-end fw-bold text-dark">MT @Math.Max(0m, item.TotalPorPagar).ToString("N2")</td>
+                                    <td>@(item.Pedido?.Entidade?.Telefone ?? "N/D")</td>
                                 </tr>
                             }
                         }
                         else
                         {
-                            <tr><td colspan="6" class="text-center py-4 text-muted">Sem vencimentos próximos registados.</td></tr>
+                            <tr><td colspan="6" class="text-center py-4 text-muted">Nenhum vencimento próximo encontrado.</td></tr>
                         }
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- TABELA: PAGAMENTOS PENDENTES -->
-        <div class="tab-pane fade" id="tabPagamentosPendentes" role="tabpanel">
-            <h5 class="fw-bold text-warning mb-3">Pagamentos Pendentes (Em Atraso)</h5>
+        <!-- PAGAMENTOS PENDENTES -->
+        <div class="tab-pane fade @(tipoRelatorio == "PagamentosPendentes" ? "show active" : "")" id="tabPagamentosPendentes" role="tabpanel">
+            <h5 class="fw-bold text-warning mb-3">Pagamentos Pendentes / Vencidos</h5>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
                     <thead class="table-light text-secondary small">
                         <tr>
-                            <th>Gestor</th>
-                            <th>Cliente</th>
-                            <th>CRR</th>
-                            <th>Data Vencimento</th>
+                            <th>Credor</th>
+                            <th>Referência</th>
+                            <th>Prestação</th>
+                            <th>Vencimento</th>
                             <th class="text-end">Valor por Pagar</th>
-                            <th class="text-center">Dias em Atraso</th>
+                            <th>Contacto</th>
                         </tr>
                     </thead>
                     <tbody>
                         @{
-                            var pagamentosPendentesList = ViewBag.PagamentosPendentes as List<Analise.Models.AmortizacaoModel>;
+                            var pagamentosPendentesList = ViewBag.PagamentosPendentes as List<AmortizacaoModel>;
                         }
                         @if (pagamentosPendentesList != null && pagamentosPendentesList.Any())
                         {
                             foreach (var item in pagamentosPendentesList)
                             {
-                                int diasAtraso = (DateTime.Today - item.Vencimento.Date).Days;
-                                decimal valorTotal = item.PrincipalPorPagar + item.JuroPorPagar + item.MultaPorPagar;
                                 <tr>
-                                    <td>@(item.Pedido?.Gestor?.Nome ?? "N/D")</td>
                                     <td class="fw-semibold">@(item.Pedido?.Entidade?.Nome ?? "N/D")</td>
-                                    <td><span class="font-monospace text-danger">@(item.Pedido?.CRR.ToString() ?? "N/D")</span></td>
+                                    <td><span class="font-monospace text-success">@(item.Pedido?.CRR.HasValue == true ? item.Pedido.CRR.Value.ToString("0") : $"#{item.PedidoId}")</span></td>
+                                    <td>#@item.NR</td>
                                     <td>@item.Vencimento.ToString("dd/MM/yyyy")</td>
-                                    <td class="text-end fw-bold">MT @valorTotal.ToString("N2")</td>
-                                    <td class="text-center">
-                                        <span class="badge bg-danger-subtle text-danger px-2 py-1 fw-bold">
-                                            +@diasAtraso dias
-                                        </span>
-                                    </td>
+                                    <td class="text-end fw-bold text-danger">MT @Math.Max(0m, item.TotalPorPagar).ToString("N2")</td>
+                                    <td>@(item.Pedido?.Entidade?.Telefone ?? "N/D")</td>
                                 </tr>
                             }
                         }
                         else
                         {
-                            <tr><td colspan="6" class="text-center py-4 text-muted">Nenhum pagamento pendente em atraso.</td></tr>
+                            <tr><td colspan="6" class="text-center py-4 text-muted">Nenhum pagamento pendente encontrado.</td></tr>
                         }
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- TABELA: PAGAMENTOS FEITOS -->
-        <div class="tab-pane fade" id="tabPagamentosFeitos" role="tabpanel">
-            <h5 class="fw-bold text-success mb-3">Pagamentos Feitos (Liquidados)</h5>
+        <!-- PAGAMENTOS FEITOS -->
+        <div class="tab-pane fade @(tipoRelatorio == "PagamentosFeitos" ? "show active" : "")" id="tabPagamentosFeitos" role="tabpanel">
+            <h5 class="fw-bold text-success mb-3">Pagamentos Realizados</h5>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
                     <thead class="table-light text-secondary small">
                         <tr>
-                            <th>Gestor</th>
-                            <th>Cliente</th>
-                            <th>CRR</th>
-                            <th>Data Vencimento</th>
+                            <th>Credor</th>
+                            <th>Referência</th>
+                            <th>Prestação</th>
+                            <th>Data Pagamento</th>
                             <th class="text-end">Valor Pago</th>
                             <th class="text-center">Estado</th>
                         </tr>
                     </thead>
                     <tbody>
                         @{
-                            var pagamentosFeitosList = ViewBag.PagamentosFeitos as List<Analise.Models.AmortizacaoModel>;
+                            var pagamentosFeitosList = ViewBag.PagamentosFeitos as List<AmortizacaoModel>;
                         }
                         @if (pagamentosFeitosList != null && pagamentosFeitosList.Any())
                         {
                             foreach (var item in pagamentosFeitosList)
                             {
-                                decimal valorPago = item.TotalPago;
                                 <tr>
-                                    <td>@(item.Pedido?.Gestor?.Nome ?? "N/D")</td>
                                     <td class="fw-semibold">@(item.Pedido?.Entidade?.Nome ?? "N/D")</td>
-                                    <td><span class="font-monospace text-success">@(item.Pedido?.CRR.ToString() ?? "N/D")</span></td>
-                                    <td>@item.Vencimento.ToString("dd/MM/yyyy")</td>
-                                    <td class="text-end fw-bold">MT @valorPago.ToString("N2")</td>
+                                    <td><span class="font-monospace text-success">@(item.Pedido?.CRR.HasValue == true ? item.Pedido.CRR.Value.ToString("0") : $"#{item.PedidoId}")</span></td>
+                                    <td>#@item.NR</td>
+                                    <td>@(item.DataPagamento?.ToString("dd/MM/yyyy") ?? item.Vencimento.ToString("dd/MM/yyyy"))</td>
+                                    <td class="text-end fw-bold text-success">MT @item.PrestacaoPago.ToString("N2")</td>
                                     <td class="text-center">
-                                        <span class="badge bg-success-subtle text-success px-2 py-1 fw-bold">
-                                            Liquidado
-                                        </span>
+                                        <span class="badge bg-success-subtle text-success px-2 py-1 fw-bold">Pago</span>
                                     </td>
                                 </tr>
                             }
                         }
                         else
                         {
-                            <tr><td colspan="6" class="text-center py-4 text-muted">Nenhum pagamento feito encontrado para o período selecionado.</td></tr>
+                            <tr><td colspan="6" class="text-center py-4 text-muted">Nenhum pagamento realizado encontrado para o período selecionado.</td></tr>
                         }
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- TABELA: CLIENTES -->
-        <div class="tab-pane fade" id="tabClientes" role="tabpanel">
-            <h5 class="fw-bold text-dark mb-3">Lista de Clientes</h5>
+        <!-- CREDORES -->
+        <div class="tab-pane fade @(tipoRelatorio == "Clientes" ? "show active" : "")" id="tabClientes" role="tabpanel">
+            <h5 class="fw-bold text-dark mb-3">Lista de Credores / Entidades</h5>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
                     <thead class="table-light text-secondary small">
@@ -617,9 +372,6 @@
                             <th>Nome</th>
                             <th>Tipo</th>
                             <th>NUIT</th>
-                            <th>Documento</th>
-                            <th>Nr. Documento</th>
-                            <th>Data Nasc.</th>
                             <th>Contacto</th>
                             <th>Email</th>
                             <th>Data Cadastro</th>
@@ -627,7 +379,7 @@
                     </thead>
                     <tbody>
                         @{
-                            var clientesList = ViewBag.Clientes as List<Analise.Models.EntidadeModel>;
+                            var clientesList = ViewBag.Clientes as List<EntidadeModel>;
                         }
                         @if (clientesList != null && clientesList.Any())
                         {
@@ -638,13 +390,10 @@
                                     <td class="fw-semibold text-dark">@cliente.Nome</td>
                                     <td>
                                         <span class="badge bg-light text-dark border px-2 py-1">
-                                            @(cliente.TipoCliente ?? "Individual")
+                                            @(cliente.TipoCliente ?? "Entidade")
                                         </span>
                                     </td>
                                     <td>@(cliente.Nuit ?? "N/D")</td>
-                                    <td>@(cliente.Documento ?? "N/D")</td>
-                                    <td class="font-monospace">@(cliente.NrDocumento ?? "N/D")</td>
-                                    <td>@(cliente.Aniversario?.ToString("dd/MM/yyyy") ?? "N/D")</td>
                                     <td>@(cliente.Telefone ?? "N/D")</td>
                                     <td>@(cliente.Email ?? "N/D")</td>
                                     <td>@cliente.DataCadastro.ToString("dd/MM/yyyy")</td>
@@ -653,58 +402,15 @@
                         }
                         else
                         {
-                            <tr><td colspan="10" class="text-center py-4 text-muted">Nenhum cliente encontrado.</td></tr>
+                            <tr><td colspan="7" class="text-center py-4 text-muted">Nenhum credor encontrado.</td></tr>
                         }
                     </tbody>
                 </table>
             </div>
         </div>
 
-        <!-- TABELA: MORA -->
-        <div class="tab-pane fade" id="tabMora" role="tabpanel">
-            <h5 class="fw-bold text-danger mb-3">Créditos em Mora (Atraso)</h5>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
-                    <thead class="table-light text-secondary small">
-                        <tr>
-                            <th>Gestor</th>
-                            <th>Cliente</th>
-                            <th>CRR</th>
-                            <th>Data Desembolso</th>
-                            <th class="text-end">Valor Desembolso</th>
-                            <th class="text-center">Prazo</th>
-                            <th class="text-end">Taxa</th>
-                            <th class="text-end">Prestação</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @if (ViewBag.Mora != null && ((List<PedidoModel>)ViewBag.Mora).Any())
-                        {
-                            foreach (var p in (List<PedidoModel>)ViewBag.Mora)
-                            {
-                                <tr>
-                                    <td>@(p.Gestor?.Nome ?? "N/D")</td>
-                                    <td class="fw-semibold">@(p.Entidade?.Nome ?? "N/D")</td>
-                                    <td><span class="font-monospace text-danger">@p.CRR</span></td>
-                                    <td>@(p.DataDesembolso?.ToString("dd/MM/yyyy") ?? p.DataCadastro.ToString("dd/MM/yyyy"))</td>
-                                    <td class="text-end fw-bold">MT @(p.ValorDecisao?.ToString("N2") ?? "0.00")</td>
-                                    <td class="text-center">@p.PrazoDecisao meses</td>
-                                    <td class="text-end">@(p.TaxaDecisao?.ToString("N2") ?? "0")%</td>
-                                    <td class="text-end">MT @(p.PrestacaoDecisao?.ToString("N2") ?? "0.00")</td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="8" class="text-center py-4 text-muted">Nenhum registo encontrado.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- TABELA: MOVIMENTOS EXTERNOS -->
-        <div class="tab-pane fade" id="tabMovimentosExternos" role="tabpanel">
+        <!-- EXTRATO EXTERNO -->
+        <div class="tab-pane fade @(tipoRelatorio == "ExtratoExterno" ? "show active" : "")" id="tabMovimentosExternos" role="tabpanel">
             <h5 class="fw-bold text-dark mb-3">Extrato de Movimentos Externos</h5>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
@@ -714,21 +420,18 @@
                             <th>Tipo</th>
                             <th>Descrição</th>
                             <th class="text-end">Valor (MT)</th>
-                            <th>Conta</th>
                         </tr>
                     </thead>
                     <tbody>
                         @{
-                            var movimentosList = ViewBag.MovimentosExternos as List<Analise.Models.MovimentoExternoModel>;
+                            var movimentosList = ViewBag.MovimentosExternos as List<MovimentoExternoModel>;
                         }
                         @if (movimentosList != null && movimentosList.Any())
                         {
                             foreach (var mov in movimentosList)
                             {
-                                // Se houver valor em Débito, é exibido a vermelho (-). Se houver em Crédito, a verde (+).
                                 bool isDebito = mov.Debito > 0;
                                 decimal valorMovimento = isDebito ? mov.Debito : mov.Credito;
-
                                 string corValor = isDebito ? "text-danger" : "text-success";
                                 string sinalValor = isDebito ? "- MT " : "+ MT ";
 
@@ -743,63 +446,12 @@
                                     <td class="text-end fw-bold @corValor">
                                         @sinalValor@valorMovimento.ToString("N2")
                                     </td>
-                                    <td>@(mov.Conta?.Banco ?? mov.ContaId.ToString())</td>
                                 </tr>
                             }
                         }
                         else
                         {
-                            <tr><td colspan="5" class="text-center py-4 text-muted">Nenhum movimento externo encontrado para os filtros selecionados.</td></tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- TABELA: MOVIMENTOS INTERNOS -->
-        <div class="tab-pane fade" id="tabMovimentosInternos" role="tabpanel">
-            <h5 class="fw-bold text-dark mb-3">Movimentos Internos (Transferências / Operações entre Contas)</h5>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" style="font-size: 13px;">
-                    <thead class="table-light text-secondary small">
-                        <tr>
-                            <th>Data</th>
-                            <th>Banco Origem / Conta</th>
-                            <th>Banco Destino / Conta</th>
-                            <th>Descrição</th>
-                            <th class="text-end">Valor (MT)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @{
-                            var movInternosList = ViewBag.MovimentosInternos as List<Analise.Models.MovimentoInternoModel>; // Ajuste o nome do Model se necessário
-                        }
-                        @if (movInternosList != null && movInternosList.Any())
-                        {
-                            foreach (var item in movInternosList)
-                            {
-                                <tr>
-                                    <td>@item.DataCadastro.ToString("dd/MM/yyyy HH:mm")</td>
-                                    <td>@(item.ContaOrigem?.Banco ?? "N/D") - @(item.ContaOrigem?.Conta ?? "")</td>
-                                    <td>@(item.ContaDestino?.Banco ?? "N/D") - @(item.ContaDestino?.Conta ?? "")</td>
-                                    <td class="fw-semibold">@(item.Descricao ?? "N/D")</td>
-                                    <td class="text-end fw-bold text-primary">
-                                        @{
-                                            bool isDebito = item.Debito > 0;
-                                            decimal valorMovimento = isDebito ? item.Debito : item.Credito;
-                                            string corValor = isDebito ? "text-danger" : "text-success";
-                                            string sinalValor = isDebito ? "- MT " : "+ MT ";
-                                        }
-                                        <td class="text-end fw-bold @corValor">
-                                            @sinalValor@valorMovimento.ToString("N2")
-                                        </td>
-                                    </td>
-                                </tr>
-                            }
-                        }
-                        else
-                        {
-                            <tr><td colspan="5" class="text-center py-4 text-muted">Nenhum movimento interno encontrado para os filtros selecionados.</td></tr>
+                            <tr><td colspan="4" class="text-center py-4 text-muted">Nenhum movimento externo encontrado para os filtros selecionados.</td></tr>
                         }
                     </tbody>
                 </table>
@@ -834,58 +486,56 @@
             });
 
             const pdfBtn = document.getElementById("btnExportarPdf");
-            const tabButtons = document.querySelectorAll('#carteiraSubTab button[data-bs-toggle="pill"]');
+            const tabButtons = document.querySelectorAll('#dividasSubTab button[data-bs-toggle="pill"]');
+            const inputDataInicial = document.querySelector('input[name="dataInicial"]');
+            const inputDataFinal = document.querySelector('input[name="dataFinal"]');
+            const selectEntidade = document.querySelector('select[name="entidadeId"]');
 
-            function atualizarLinkPdf(targetId) {
-                let tipo = "Pendentes";
-
+            function obterTipoAtivo() {
+                const activeBtn = document.querySelector('#dividasSubTab button.active');
+                const targetId = activeBtn ? activeBtn.getAttribute('data-bs-target') : "#tabVigentes";
                 switch (targetId) {
-                    case "#tabPendentes": tipo = "Pendentes"; break;
-                    case "#tabAprovados": tipo = "Aprovados"; break;
-                    case "#tabRejeitados": tipo = "Rejeitados"; break;
-                    case "#tabVigentes": tipo = "Vigentes"; break;
-                    case "#tabLiquidados": tipo = "Liquidados"; break;
-                    case "#tabDesembolsos": tipo = "Desembolsos"; break;
-                    case "#tabVencimentosProximos": tipo = "VencimentosProximos"; break;
-                    case "#tabPagamentosPendentes": tipo = "PagamentosPendentes"; break;
-                    case "#tabPagamentosFeitos": tipo = "PagamentosFeitos"; break;
-                    case "#tabClientes": tipo = "Clientes"; break;
-                    case "#tabMovimentosExternos": tipo = "ExtratoExterno"; break;
-                    case "#tabMovimentosInternos": tipo = "ExtratoInterno"; break;
+                    case "#tabVigentes": return "Vigentes";
+                    case "#tabLiquidados": return "Liquidados";
+                    case "#tabVencimentosProximos": return "VencimentosProximos";
+                    case "#tabPagamentosPendentes": return "PagamentosPendentes";
+                    case "#tabPagamentosFeitos": return "PagamentosFeitos";
+                    case "#tabClientes": return "Clientes";
+                    case "#tabMovimentosExternos": return "ExtratoExterno";
+                    default: return "Vigentes";
                 }
+            }
 
-                // Captura os valores diretamente dos inputs do formulário de filtros na página
-                const dataInicial = document.querySelector('input[name="dataInicial"]')?.value;
-                const dataFinal = document.querySelector('input[name="dataFinal"]')?.value;
-                const gestorId = document.querySelector('select[name="gestorId"]')?.value;
-                const entidadeId = document.querySelector('select[name="entidadeId"]')?.value;
-                const contaId = document.querySelector('select[name="contaId"]')?.value;
+            function atualizarLinkPdf() {
+                if (!pdfBtn) return;
+
+                const tipo = obterTipoAtivo();
+                const dataInicial = inputDataInicial?.value;
+                const dataFinal = inputDataFinal?.value;
+                const entidadeId = selectEntidade?.value;
 
                 const urlParams = new URLSearchParams();
                 urlParams.set('tipoRelatorio', tipo);
 
                 if (dataInicial) urlParams.set('dataInicial', dataInicial);
                 if (dataFinal) urlParams.set('dataFinal', dataFinal);
-                if (gestorId) urlParams.set('gestorId', gestorId);
                 if (entidadeId) urlParams.set('entidadeId', entidadeId);
-                if (contaId) urlParams.set('contaId', contaId);
 
-                if (pdfBtn) {
-                    pdfBtn.href = '/Relatorio/GerarCarteiraPdf?' + urlParams.toString();
-                }
+                pdfBtn.href = '/Relatorio/GerarCarteiraPdf?' + urlParams.toString();
             }
 
             tabButtons.forEach(btn => {
-                btn.addEventListener('shown.bs.tab', function (e) {
-                    atualizarLinkPdf(e.target.getAttribute('data-bs-target'));
-                });
+                btn.addEventListener('shown.bs.tab', atualizarLinkPdf);
             });
 
-            // Inicializa com a aba ativa atual ao carregar a página
-            const activeTab = document.querySelector('#carteiraSubTab button.active');
-            if (activeTab) {
-                atualizarLinkPdf(activeTab.getAttribute('data-bs-target'));
-            }
+            [inputDataInicial, inputDataFinal, selectEntidade].forEach(el => {
+                if (el) {
+                    el.addEventListener('change', atualizarLinkPdf);
+                    el.addEventListener('input', atualizarLinkPdf);
+                }
+            });
+
+            atualizarLinkPdf();
         });
     </script>
 }

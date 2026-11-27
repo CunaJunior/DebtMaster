@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\CredMaster\\Analise\\Cred.csproj": {}
+    "C:\\DebtMaster\\Analise\\Cred.csproj": {}
   },
   "projects": {
-    "C:\\CredMaster\\Analise\\Cred.csproj": {
+    "C:\\DebtMaster\\Analise\\Cred.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\CredMaster\\Analise\\Cred.csproj",
+        "projectUniqueName": "C:\\DebtMaster\\Analise\\Cred.csproj",
         "projectName": "Cred",
-        "projectPath": "C:\\CredMaster\\Analise\\Cred.csproj",
+        "projectPath": "C:\\DebtMaster\\Analise\\Cred.csproj",
         "packagesPath": "C:\\Users\\xjuni\\.nuget\\packages\\",
-        "outputPath": "C:\\CredMaster\\Analise\\obj\\",
+        "outputPath": "C:\\DebtMaster\\Analise\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"

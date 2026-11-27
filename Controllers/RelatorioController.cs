@@ -10,6 +10,7 @@ using QuestPDF.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -28,7 +29,8 @@ namespace Analise.Controllers
             IPedidoRepositorio pedidoRepositorio,
             IEntidadeRepositorio entidadeRepositorio,
             BancoContext bancoContext,
-            ISessao sessao, IWebHostEnvironment webHostEnvironment)
+            ISessao sessao,
+            IWebHostEnvironment webHostEnvironment)
         {
             _webHostEnvironment = webHostEnvironment;
             _pedidoRepositorio = pedidoRepositorio;
@@ -39,12 +41,10 @@ namespace Analise.Controllers
 
         [HttpGet]
         public async Task<IActionResult> Index(
-            string tipoRelatorio = "Pendentes",
+            string tipoRelatorio = "Vigentes",
             DateTime? dataInicial = null,
             DateTime? dataFinal = null,
-            int? gestorId = null,
-            int? entidadeId = null,
-            int? contaId = null)
+            int? entidadeId = null)
         {
             if (_sessao.BuscarSessaoDoUsuario() == null)
             {
@@ -53,7 +53,6 @@ namespace Analise.Controllers
 
             try
             {
-                // Tratamento e validação de datas caso venham invertidas
                 if (dataInicial.HasValue && dataFinal.HasValue && dataInicial.Value > dataFinal.Value)
                 {
                     var temp = dataInicial;
@@ -62,75 +61,50 @@ namespace Analise.Controllers
                 }
 
                 var pedidos = await _pedidoRepositorio.BuscarTodosAsync() ?? new List<PedidoModel>();
+                var todasEntidades = _entidadeRepositorio.BuscarTodos() ?? new List<EntidadeModel>();
 
-                // Listas para os filtros globais
-                ViewBag.ListaGestores = pedidos.Where(p => p.Gestor != null).Select(p => p.Gestor).Distinct().ToList();
-                ViewBag.ListaEntidades = pedidos.Where(p => p.Entidade != null).Select(p => p.Entidade).Distinct().ToList();
-
-                // Devolver os filtros selecionados à View
-                ViewBag.FiltroGestorId = gestorId;
-                ViewBag.FiltroEntidadeId = entidadeId;
-                ViewBag.FiltroContaId = contaId;
-                ViewBag.FiltroDataInicial = dataInicial?.ToString("yyyy-MM-dd");
-                ViewBag.FiltroDataFinal = dataFinal?.ToString("yyyy-MM-dd");
-
-                var pedidosGerais = pedidos.AsEnumerable();
-
-                if (gestorId.HasValue && gestorId.Value > 0)
-                {
-                    pedidosGerais = pedidosGerais.Where(p => p.GestorId == gestorId.Value);
-                }
-
-                if (entidadeId.HasValue && entidadeId.Value > 0)
-                {
-                    pedidosGerais = pedidosGerais.Where(p => p.EntidadeId == entidadeId.Value);
-                }
-
-                var pedidosFiltrados = pedidosGerais;
-                if (dataInicial.HasValue)
-                {
-                    pedidosFiltrados = pedidosFiltrados.Where(p => p.DataCadastro >= dataInicial.Value);
-                }
-                if (dataFinal.HasValue)
-                {
-                    pedidosFiltrados = pedidosFiltrados.Where(p => p.DataCadastro <= dataFinal.Value.AddDays(1));
-                }
-
-                var pedidosDesembolsados = pedidosGerais;
-                if (dataInicial.HasValue)
-                {
-                    pedidosDesembolsados = pedidosDesembolsados.Where(p => p.DataDesembolso.HasValue && p.DataDesembolso.Value >= dataInicial.Value);
-                }
-                if (dataFinal.HasValue)
-                {
-                    pedidosDesembolsados = pedidosDesembolsados.Where(p => p.DataDesembolso.HasValue && p.DataDesembolso.Value <= dataFinal.Value.AddDays(1));
-                }
-
-                var pedidoIdsEmMora = _bancoContext.Amortizacoes
-                    .AsEnumerable()
-                    .Where(a => a.DiasAtraso > 0 && a.PrincipalPorPagar > 0)
-                    .Select(a => a.PedidoId)
-                    .Distinct()
+                ViewBag.ListaEntidades = todasEntidades
+                    .GroupBy(e => e.Id)
+                    .Select(g => g.First())
+                    .OrderBy(e => e.Nome)
                     .ToList();
 
-                var hoje = DateTime.Today;
+                ViewBag.FiltroEntidadeId = entidadeId;
+                ViewBag.FiltroDataInicial = dataInicial?.ToString("yyyy-MM-dd");
+                ViewBag.FiltroDataFinal = dataFinal?.ToString("yyyy-MM-dd");
+                ViewBag.RelatorioTipo = tipoRelatorio;
 
+                // Dívidas filtradas por credor e data de registo
+                var pedidosFiltrados = pedidos.AsEnumerable();
+                if (entidadeId.HasValue && entidadeId.Value > 0)
+                {
+                    pedidosFiltrados = pedidosFiltrados.Where(p => p.EntidadeId == entidadeId.Value);
+                }
+                if (dataInicial.HasValue)
+                {
+                    pedidosFiltrados = pedidosFiltrados.Where(p => p.DataCadastro.Date >= dataInicial.Value.Date);
+                }
+                if (dataFinal.HasValue)
+                {
+                    pedidosFiltrados = pedidosFiltrados.Where(p => p.DataCadastro.Date <= dataFinal.Value.Date);
+                }
+
+                var listaFiltrada = pedidosFiltrados.OrderByDescending(p => p.Id).ToList();
+                ViewBag.Vigentes = listaFiltrada.Where(p => p.ValorVigente > 0m).ToList();
+                ViewBag.Liquidados = listaFiltrada.Where(p => p.ValorVigente <= 0m).ToList();
+
+                // Prestações / amortizações
+                var hoje = DateTime.Today;
                 var queryAmortizacoes = _bancoContext.Amortizacoes
+                    .AsNoTracking()
                     .Include(a => a.Pedido)
-                    .ThenInclude(p => p.Entidade)
-                    .Include(a => a.Pedido)
-                    .ThenInclude(p => p.Gestor)
+                        .ThenInclude(p => p.Entidade)
                     .AsEnumerable();
 
-                if (gestorId.HasValue && gestorId.Value > 0)
-                {
-                    queryAmortizacoes = queryAmortizacoes.Where(a => a.Pedido?.GestorId == gestorId.Value);
-                }
                 if (entidadeId.HasValue && entidadeId.Value > 0)
                 {
                     queryAmortizacoes = queryAmortizacoes.Where(a => a.Pedido?.EntidadeId == entidadeId.Value);
                 }
-
                 if (dataInicial.HasValue)
                 {
                     queryAmortizacoes = queryAmortizacoes.Where(a => a.Vencimento.Date >= dataInicial.Value.Date);
@@ -141,119 +115,68 @@ namespace Analise.Controllers
                 }
 
                 ViewBag.VencimentosProximos = queryAmortizacoes
-                    .Where(a => a.PrincipalPorPagar > 0 && a.Vencimento.Date >= hoje)
+                    .Where(a => a.TotalPorPagar > 0m && a.Vencimento.Date >= hoje)
                     .OrderBy(a => a.Vencimento)
                     .ToList();
 
                 ViewBag.PagamentosPendentes = queryAmortizacoes
-                    .Where(a => a.PrincipalPorPagar > 0 && a.Vencimento.Date < hoje)
+                    .Where(a => a.TotalPorPagar > 0m && a.Vencimento.Date < hoje)
                     .OrderBy(a => a.Vencimento)
                     .ToList();
 
-                // Pagamentos Feitos (Amortizações liquidadas onde PrincipalPorPagar <= 0)
                 ViewBag.PagamentosFeitos = queryAmortizacoes
-                    .Where(a => a.PrincipalPorPagar <= 0)
-                    .OrderByDescending(a => a.Vencimento)
+                    .Where(a => a.PrestacaoPago > 0m || a.TotalPorPagar <= 0m)
+                    .OrderByDescending(a => a.DataPagamento ?? a.Vencimento)
                     .ToList();
 
-                // --- CARREGAR LISTA DE CLIENTES ---
-                var clientesQuery = _entidadeRepositorio.BuscarTodos() ?? new List<EntidadeModel>();
-
+                // Credores
+                var clientesQuery = todasEntidades.AsEnumerable();
                 if (entidadeId.HasValue && entidadeId.Value > 0)
                 {
-                    clientesQuery = clientesQuery.Where(c => c.Id == entidadeId.Value).ToList();
+                    clientesQuery = clientesQuery.Where(c => c.Id == entidadeId.Value);
                 }
                 if (dataInicial.HasValue)
                 {
-                    clientesQuery = clientesQuery.Where(c => c.DataCadastro >= dataInicial.Value).ToList();
+                    clientesQuery = clientesQuery.Where(c => c.DataCadastro.Date >= dataInicial.Value.Date);
                 }
                 if (dataFinal.HasValue)
                 {
-                    clientesQuery = clientesQuery.Where(c => c.DataCadastro <= dataFinal.Value.AddDays(1)).ToList();
+                    clientesQuery = clientesQuery.Where(c => c.DataCadastro.Date <= dataFinal.Value.Date);
                 }
-
                 ViewBag.Clientes = clientesQuery.OrderBy(c => c.Nome).ToList();
 
-                // --- CARREGAR MOVIMENTOS EXTERNOS ---
+                // Extrato Externo
                 var queryMovimentos = _bancoContext.MovimentosExternos
+                    .AsNoTracking()
                     .Include(m => m.Entidade)
-                    .Include(m => m.Conta)
                     .AsEnumerable();
 
                 if (entidadeId.HasValue && entidadeId.Value > 0)
                 {
                     queryMovimentos = queryMovimentos.Where(m => m.EntidadeId == entidadeId.Value);
                 }
-
                 if (dataInicial.HasValue)
                 {
                     queryMovimentos = queryMovimentos.Where(m => m.DataCadastro.Date >= dataInicial.Value.Date);
                 }
-
                 if (dataFinal.HasValue)
                 {
                     queryMovimentos = queryMovimentos.Where(m => m.DataCadastro.Date <= dataFinal.Value.Date);
                 }
-
                 ViewBag.MovimentosExternos = queryMovimentos.OrderByDescending(m => m.DataCadastro).ToList();
-
-                // --- CARREGAR CONTAS PARA O FILTRO ---
-                var contasLista = _bancoContext.Contas.AsEnumerable().ToList();
-                ViewBag.ListaContasFiltro = contasLista;
-
-                // --- CARREGAR MOVIMENTOS INTERNOS ---
-                var queryMovimentosInternos = _bancoContext.MovimentosInternos
-                    .Include(m => m.ContaOrigem)
-                    .Include(m => m.ContaDestino)
-                    .AsEnumerable();
-
-                if (contaId.HasValue && contaId.Value > 0)
-                {
-                    queryMovimentosInternos = queryMovimentosInternos.Where(m => m.ContaOrigemId == contaId.Value || m.ContaDestinoId == contaId.Value);
-                }
-
-                if (dataInicial.HasValue)
-                {
-                    queryMovimentosInternos = queryMovimentosInternos.Where(m => m.DataCadastro.Date >= dataInicial.Value.Date);
-                }
-
-                if (dataFinal.HasValue)
-                {
-                    queryMovimentosInternos = queryMovimentosInternos.Where(m => m.DataCadastro.Date <= dataFinal.Value.Date);
-                }
-
-                ViewBag.MovimentosInternos = queryMovimentosInternos.OrderByDescending(m => m.DataCadastro).ToList();
-                // ----------------------------------
-
-                ViewBag.RelatorioTipo = tipoRelatorio;
-                ViewBag.Pendentes = pedidosFiltrados.Where(p => p.EstadoId == 1).ToList();
-                ViewBag.Aprovados = pedidosFiltrados.Where(p => p.EstadoId == 2).ToList();
-                ViewBag.Rejeitados = pedidosFiltrados.Where(p => p.EstadoId == 4).ToList();
-                ViewBag.Vigentes = pedidosFiltrados.Where(p => p.EstadoId == 3).ToList();
-                ViewBag.Liquidados = pedidosFiltrados.Where(p => p.EstadoId == 5).ToList();
-                ViewBag.Desembolsos = pedidosDesembolsados.Where(p => p.DataDesembolso.HasValue).ToList();
-                ViewBag.Mora = pedidosFiltrados.Where(p => pedidoIdsEmMora.Contains(p.Id)).ToList();
             }
             catch (Exception ex)
             {
                 TempData["MensagemErro"] = $"Erro ao gerar relatórios: {ex.Message}";
 
-                ViewBag.Pendentes = new List<PedidoModel>();
-                ViewBag.Aprovados = new List<PedidoModel>();
-                ViewBag.Rejeitados = new List<PedidoModel>();
                 ViewBag.Vigentes = new List<PedidoModel>();
                 ViewBag.Liquidados = new List<PedidoModel>();
-                ViewBag.Desembolsos = new List<PedidoModel>();
-                ViewBag.Mora = new List<PedidoModel>();
-                ViewBag.VencimentosProximos = new List<Analise.Models.AmortizacaoModel>();
-                ViewBag.PagamentosPendentes = new List<Analise.Models.AmortizacaoModel>();
-                ViewBag.PagamentosFeitos = new List<Analise.Models.AmortizacaoModel>();
+                ViewBag.VencimentosProximos = new List<AmortizacaoModel>();
+                ViewBag.PagamentosPendentes = new List<AmortizacaoModel>();
+                ViewBag.PagamentosFeitos = new List<AmortizacaoModel>();
                 ViewBag.MovimentosExternos = new List<MovimentoExternoModel>();
-                ViewBag.MovimentosInternos = new List<MovimentoInternoModel>();
                 ViewBag.Clientes = new List<EntidadeModel>();
-                ViewBag.ListaGestores = new List<UsuarioModel>();
                 ViewBag.ListaEntidades = new List<EntidadeModel>();
-                ViewBag.ListaContasFiltro = new List<ContaModel>();
             }
 
             return View();
@@ -261,19 +184,16 @@ namespace Analise.Controllers
 
         [HttpGet]
         public async Task<IActionResult> GerarCarteiraPdf(
-     string tipoRelatorio,
-     DateTime? dataInicial,
-     DateTime? dataFinal,
-     int? gestorId,
-     int? entidadeId,
-     int? contaId)
+            string tipoRelatorio = "Vigentes",
+            DateTime? dataInicial = null,
+            DateTime? dataFinal = null,
+            int? entidadeId = null)
         {
-            tipoRelatorio ??= "Pendentes";
+            tipoRelatorio ??= "Vigentes";
             var culturaPt = new CultureInfo("pt-PT");
 
-            // Obter utilizador logado para auditoria no documento
             var usuarioSessao = _sessao.BuscarSessaoDoUsuario();
-            string nomeUsuarioProcessamento = usuarioSessao?.Nome ?? "Administrador";
+            string nomeUsuarioProcessamento = usuarioSessao?.Nome ?? usuarioSessao?.Login ?? "Administrador";
 
             if (dataInicial.HasValue && dataFinal.HasValue && dataInicial.Value > dataFinal.Value)
             {
@@ -282,131 +202,126 @@ namespace Analise.Controllers
                 dataFinal = temp;
             }
 
-            // Buscar descrições amigáveis para os filtros selecionados
-            string nomeGestorFiltro = "Todos";
-            if (gestorId.HasValue && gestorId.Value > 0)
-            {
-                var gestorObj = await _bancoContext.Usuarios.FirstOrDefaultAsync(u => u.Id == gestorId.Value);
-                if (gestorObj != null) nomeGestorFiltro = gestorObj.Nome;
-            }
-
             string nomeClienteFiltro = "Todos";
             if (entidadeId.HasValue && entidadeId.Value > 0)
             {
-                var clienteObj = await _bancoContext.Entidades.FirstOrDefaultAsync(e => e.Id == entidadeId.Value);
+                var clienteObj = await _bancoContext.Entidades
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(e => e.Id == entidadeId.Value);
                 if (clienteObj != null) nomeClienteFiltro = clienteObj.Nome;
             }
 
-            string nomeContaFiltro = "Todas";
-            if (contaId.HasValue && contaId.Value > 0)
-            {
-                var contaObj = await _bancoContext.Contas.FirstOrDefaultAsync(c => c.Id == contaId.Value);
-                if (contaObj != null) nomeContaFiltro = $"{contaObj.Banco} - {contaObj.Conta}";
-            }
-
-            // Consultas Base
             var queryPedidos = _bancoContext.Pedidos
-                .Include(p => p.Gestor)
+                .AsNoTracking()
                 .Include(p => p.Entidade)
                 .AsQueryable();
 
-            if (gestorId.HasValue && gestorId.Value > 0) queryPedidos = queryPedidos.Where(p => p.GestorId == gestorId.Value);
-            if (entidadeId.HasValue && entidadeId.Value > 0) queryPedidos = queryPedidos.Where(p => p.EntidadeId == entidadeId.Value);
-            if (dataInicial.HasValue) queryPedidos = queryPedidos.Where(p => p.DataCadastro >= dataInicial.Value);
-            if (dataFinal.HasValue) queryPedidos = queryPedidos.Where(p => p.DataCadastro <= dataFinal.Value.AddDays(1));
+            if (entidadeId.HasValue && entidadeId.Value > 0)
+                queryPedidos = queryPedidos.Where(p => p.EntidadeId == entidadeId.Value);
+            if (dataInicial.HasValue)
+                queryPedidos = queryPedidos.Where(p => p.DataCadastro.Date >= dataInicial.Value.Date);
+            if (dataFinal.HasValue)
+                queryPedidos = queryPedidos.Where(p => p.DataCadastro.Date <= dataFinal.Value.Date);
 
             var queryAmortizacoes = _bancoContext.Amortizacoes
-                .Include(a => a.Pedido).ThenInclude(p => p.Gestor)
-                .Include(a => a.Pedido).ThenInclude(p => p.Entidade)
+                .AsNoTracking()
+                .Include(a => a.Pedido)
+                    .ThenInclude(p => p.Entidade)
                 .AsQueryable();
 
-            if (gestorId.HasValue && gestorId.Value > 0) queryAmortizacoes = queryAmortizacoes.Where(a => a.Pedido.GestorId == gestorId.Value);
-            if (entidadeId.HasValue && entidadeId.Value > 0) queryAmortizacoes = queryAmortizacoes.Where(a => a.Pedido.EntidadeId == entidadeId.Value);
-            if (dataInicial.HasValue) queryAmortizacoes = queryAmortizacoes.Where(a => a.Vencimento.Date >= dataInicial.Value.Date);
-            if (dataFinal.HasValue) queryAmortizacoes = queryAmortizacoes.Where(a => a.Vencimento.Date <= dataFinal.Value.Date);
+            if (entidadeId.HasValue && entidadeId.Value > 0)
+                queryAmortizacoes = queryAmortizacoes.Where(a => a.Pedido.EntidadeId == entidadeId.Value);
+            if (dataInicial.HasValue)
+                queryAmortizacoes = queryAmortizacoes.Where(a => a.Vencimento.Date >= dataInicial.Value.Date);
+            if (dataFinal.HasValue)
+                queryAmortizacoes = queryAmortizacoes.Where(a => a.Vencimento.Date <= dataFinal.Value.Date);
 
             List<PedidoModel> listaPedidosFiltro = new();
             List<AmortizacaoModel> listaAmortFiltro = new();
             List<EntidadeModel> listaClientesFiltro = new();
             List<MovimentoExternoModel> listaExtratoExtFiltro = new();
-            List<MovimentoInternoModel> listaExtratoIntFiltro = new();
 
-            if (tipoRelatorio == "Pendentes" || tipoRelatorio == "Rejeitados")
-            {
-                int estadoIdFiltro = tipoRelatorio == "Pendentes" ? 1 : 4;
-                listaPedidosFiltro = await queryPedidos.Where(p => p.EstadoId == estadoIdFiltro).ToListAsync();
-            }
-            else if (tipoRelatorio == "Aprovados" || tipoRelatorio == "Vigentes" || tipoRelatorio == "Liquidados" || tipoRelatorio == "Desembolsos")
-            {
-                int eId = tipoRelatorio switch { "Aprovados" => 2, "Vigentes" => 3, "Liquidados" => 5, _ => 3 };
-                listaPedidosFiltro = await queryPedidos.Where(p => p.EstadoId == eId).ToListAsync();
-            }
-            else if (tipoRelatorio == "VencimentosProximos" || tipoRelatorio == "PagamentosPendentes" || tipoRelatorio == "PagamentosFeitos")
-            {
-                bool isMora = tipoRelatorio == "PagamentosPendentes";
-                bool isFeito = tipoRelatorio == "PagamentosFeitos";
+            var hoje = DateTime.Today;
 
+            if (tipoRelatorio == "Vigentes")
+            {
+                var todosPedidos = await queryPedidos.OrderByDescending(p => p.Id).ToListAsync();
+                listaPedidosFiltro = todosPedidos.Where(p => p.ValorVigente > 0m).ToList();
+            }
+            else if (tipoRelatorio == "Liquidados")
+            {
+                var todosPedidos = await queryPedidos.OrderByDescending(p => p.Id).ToListAsync();
+                listaPedidosFiltro = todosPedidos.Where(p => p.ValorVigente <= 0m).ToList();
+            }
+            else if (tipoRelatorio == "VencimentosProximos")
+            {
                 listaAmortFiltro = await queryAmortizacoes
-                    .Where(a => isFeito ? a.PrincipalPorPagar <= 0
-                                        : (isMora ? a.Vencimento.Date < DateTime.Today && a.PrincipalPorPagar > 0
-                                                  : a.Vencimento.Date >= DateTime.Today && a.PrincipalPorPagar > 0))
+                    .Where(a => a.TotalPorPagar > 0m && a.Vencimento.Date >= hoje)
                     .OrderBy(a => a.Vencimento)
+                    .ToListAsync();
+            }
+            else if (tipoRelatorio == "PagamentosPendentes")
+            {
+                listaAmortFiltro = await queryAmortizacoes
+                    .Where(a => a.TotalPorPagar > 0m && a.Vencimento.Date < hoje)
+                    .OrderBy(a => a.Vencimento)
+                    .ToListAsync();
+            }
+            else if (tipoRelatorio == "PagamentosFeitos")
+            {
+                listaAmortFiltro = await queryAmortizacoes
+                    .Where(a => a.PrestacaoPago > 0m || a.TotalPorPagar <= 0m)
+                    .OrderByDescending(a => a.DataPagamento ?? a.Vencimento)
                     .ToListAsync();
             }
             else if (tipoRelatorio == "Clientes")
             {
-                var cliQuery = _entidadeRepositorio.BuscarTodos() ?? new List<EntidadeModel>();
-                if (dataInicial.HasValue) cliQuery = cliQuery.Where(c => c.DataCadastro >= dataInicial.Value).ToList();
-                if (dataFinal.HasValue) cliQuery = cliQuery.Where(c => c.DataCadastro <= dataFinal.Value.AddDays(1)).ToList();
+                var cliQuery = (_entidadeRepositorio.BuscarTodos() ?? new List<EntidadeModel>()).AsEnumerable();
+                if (entidadeId.HasValue && entidadeId.Value > 0)
+                    cliQuery = cliQuery.Where(c => c.Id == entidadeId.Value);
+                if (dataInicial.HasValue)
+                    cliQuery = cliQuery.Where(c => c.DataCadastro.Date >= dataInicial.Value.Date);
+                if (dataFinal.HasValue)
+                    cliQuery = cliQuery.Where(c => c.DataCadastro.Date <= dataFinal.Value.Date);
                 listaClientesFiltro = cliQuery.OrderBy(c => c.Nome).ToList();
             }
             else if (tipoRelatorio == "ExtratoExterno")
             {
                 var extQuery = _bancoContext.MovimentosExternos
+                    .AsNoTracking()
                     .Include(m => m.Entidade)
-                    .Include(m => m.Conta)
                     .AsQueryable();
 
-                if (entidadeId.HasValue && entidadeId.Value > 0) extQuery = extQuery.Where(m => m.EntidadeId == entidadeId.Value);
-                if (dataInicial.HasValue) extQuery = extQuery.Where(m => m.DataCadastro.Date >= dataInicial.Value.Date);
-                if (dataFinal.HasValue) extQuery = extQuery.Where(m => m.DataCadastro.Date <= dataFinal.Value.Date);
+                if (entidadeId.HasValue && entidadeId.Value > 0)
+                    extQuery = extQuery.Where(m => m.EntidadeId == entidadeId.Value);
+                if (dataInicial.HasValue)
+                    extQuery = extQuery.Where(m => m.DataCadastro.Date >= dataInicial.Value.Date);
+                if (dataFinal.HasValue)
+                    extQuery = extQuery.Where(m => m.DataCadastro.Date <= dataFinal.Value.Date);
+
                 listaExtratoExtFiltro = await extQuery.OrderByDescending(m => m.DataCadastro).ToListAsync();
             }
-            else if (tipoRelatorio == "ExtratoInterno")
-            {
-                var intQuery = _bancoContext.MovimentosInternos
-                    .Include(m => m.ContaOrigem)
-                    .Include(m => m.ContaDestino)
-                    .AsQueryable();
 
-                if (contaId.HasValue && contaId.Value > 0) intQuery = intQuery.Where(m => m.ContaOrigemId == contaId.Value || m.ContaDestinoId == contaId.Value);
-                if (dataInicial.HasValue) intQuery = intQuery.Where(m => m.DataCadastro.Date >= dataInicial.Value.Date);
-                if (dataFinal.HasValue) intQuery = intQuery.Where(m => m.DataCadastro.Date <= dataFinal.Value.Date);
-                listaExtratoIntFiltro = await intQuery.OrderByDescending(m => m.DataCadastro).ToListAsync();
-            }
-
-            // --- CARREGAR O LOGOTIPO E A MARCA D'ÁGUA DO DISCO ---
-            byte[] logoBytes = null;
+            byte[]? logoBytes = null;
             string caminhoLogo = Path.Combine(_webHostEnvironment.WebRootPath, "images", "logo.png");
             if (System.IO.File.Exists(caminhoLogo))
             {
                 logoBytes = System.IO.File.ReadAllBytes(caminhoLogo);
             }
 
-            byte[] marcaDaguaBytes = null;
+            byte[]? marcaDaguaBytes = null;
             string caminhoMarcaDagua = Path.Combine(_webHostEnvironment.WebRootPath, "images", "MarcaAgua.png");
             if (System.IO.File.Exists(caminhoMarcaDagua))
             {
                 marcaDaguaBytes = System.IO.File.ReadAllBytes(caminhoMarcaDagua);
             }
 
-            string tituloRelatorioStr = $"Relatório - {tipoRelatorio}";
+            string tituloRelatorioStr = $"Gestão de Dívidas - {tipoRelatorio}";
 
             var document = Document.Create(container =>
             {
                 container.Page(page =>
                 {
-                    // Orientação Paisagem (Landscape) ideal para relatórios largos
                     page.Size(PageSizes.A4.Landscape());
                     page.MarginTop(20);
                     page.MarginBottom(45);
@@ -414,7 +329,6 @@ namespace Analise.Controllers
                     page.MarginRight(20);
                     page.DefaultTextStyle(x => x.FontFamily("Lato").FontSize(8).FontColor("#172b4d"));
 
-                    // Rodapé Institucional Oficial Limpo e sem duplicações
                     page.Footer().AlignCenter().Column(colFooter =>
                     {
                         colFooter.Item().LineHorizontal(1f).LineColor("#b89735");
@@ -435,7 +349,6 @@ namespace Analise.Controllers
                         });
                     });
 
-                    // --- CAMADAS (Marca d'água no fundo + Conteúdo estruturado pelo componente) ---
                     page.Content().Layers(layers =>
                     {
                         if (marcaDaguaBytes != null)
@@ -457,7 +370,6 @@ namespace Analise.Controllers
                                 {
                                     col.Spacing(8);
 
-                                    // Bloco de informações adicionais de filtros (Período e Filtros aplicados)
                                     col.Item().Background("#f5f7fb").Padding(6).Row(rowFiltros =>
                                     {
                                         string pIni = dataInicial.HasValue ? dataInicial.Value.ToString("dd/MM/yyyy") : "Início";
@@ -469,35 +381,30 @@ namespace Analise.Controllers
                                             t.Span($"{pIni} a {pFin}").FontSize(8f);
                                         });
 
-                                        if (tipoRelatorio != "Clientes")
-                                        {
-                                            string filtrosTxt = "Filtros: ";
-                                            if (tipoRelatorio == "ExtratoExterno") filtrosTxt += $"Cliente: {nomeClienteFiltro}";
-                                            else if (tipoRelatorio == "ExtratoInterno") filtrosTxt += $"Conta: {nomeContaFiltro}";
-                                            else filtrosTxt += $"Gestor: {nomeGestorFiltro} | Cliente: {nomeClienteFiltro}";
-
-                                            rowFiltros.RelativeItem().AlignRight().Text(filtrosTxt).FontSize(8f).Italic().FontColor("#4a5568");
-                                        }
+                                        rowFiltros.RelativeItem().AlignRight().Text($"Credor: {nomeClienteFiltro}")
+                                            .FontSize(8f).Italic().FontColor("#4a5568");
                                     });
 
                                     col.Item().PaddingTop(4);
 
-                                    // Tabela de Dados Específica de cada Relatório
                                     col.Item().Table(table =>
                                     {
                                         if (tipoRelatorio == "Clientes")
                                         {
                                             table.ColumnsDefinition(c =>
                                             {
-                                                c.RelativeColumn(3); c.RelativeColumn(2); c.RelativeColumn(2); c.RelativeColumn(2);
+                                                c.RelativeColumn(3);
+                                                c.RelativeColumn(2);
+                                                c.RelativeColumn(2);
+                                                c.RelativeColumn(2);
                                             });
 
                                             table.Header(h =>
                                             {
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("Cliente").Bold();
+                                                h.Cell().Background("#edf2f7").Padding(4).Text("Credor").Bold();
                                                 h.Cell().Background("#edf2f7").Padding(4).Text("NUIT").Bold();
                                                 h.Cell().Background("#edf2f7").Padding(4).Text("Contacto").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("Data").Bold();
+                                                h.Cell().Background("#edf2f7").Padding(4).Text("Data Registo").Bold();
                                             });
 
                                             foreach (var cli in listaClientesFiltro)
@@ -515,163 +422,139 @@ namespace Analise.Controllers
                                         {
                                             table.ColumnsDefinition(c =>
                                             {
-                                                c.RelativeColumn(2); c.RelativeColumn(2.5f); c.RelativeColumn(2); c.RelativeColumn(3); c.RelativeColumn(2); c.RelativeColumn(2);
+                                                c.RelativeColumn(2);
+                                                c.RelativeColumn(2.5f);
+                                                c.RelativeColumn(2);
+                                                c.RelativeColumn(3.5f);
+                                                c.RelativeColumn(2);
                                             });
 
                                             table.Header(h =>
                                             {
                                                 h.Cell().Background("#edf2f7").Padding(4).Text("Data").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("Cliente").Bold();
+                                                h.Cell().Background("#edf2f7").Padding(4).Text("Credor").Bold();
                                                 h.Cell().Background("#edf2f7").Padding(4).Text("Tipo").Bold();
                                                 h.Cell().Background("#edf2f7").Padding(4).Text("Descrição").Bold();
                                                 h.Cell().Background("#edf2f7").Padding(4).AlignRight().Text("Valor").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("Conta").Bold();
                                             });
 
-                                            decimal totalExtratoExt = 0;
+                                            decimal totalExtratoExt = 0m;
                                             foreach (var m in listaExtratoExtFiltro)
                                             {
-                                                decimal valorMov = m.Debito != 0 ? m.Debito : m.Credito;
-                                                bool isReembolso = m.TipoOperacao != null && m.TipoOperacao.Contains("Reembolso", StringComparison.OrdinalIgnoreCase);
+                                                bool isDebito = m.Debito > 0m;
+                                                decimal valorMov = isDebito ? m.Debito : m.Credito;
+                                                totalExtratoExt += isDebito ? -valorMov : valorMov;
 
-                                                decimal valorFinal = isReembolso ? -valorMov : valorMov;
-                                                totalExtratoExt += valorFinal;
-
-                                                string sinalStr = valorFinal > 0 ? "+ " : (valorFinal < 0 ? "- " : "");
-                                                string valorFormatado = $"{sinalStr}MT {Math.Abs(valorFinal):N2}";
-                                                string corValor = valorFinal < 0 ? "#c53030" : "#079b62";
+                                                string sinalStr = isDebito ? "- " : "+ ";
+                                                string valorFormatado = $"{sinalStr}MT {valorMov.ToString("N2", culturaPt)}";
+                                                string corValor = isDebito ? "#c53030" : "#079b62";
 
                                                 table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(m.DataCadastro.ToString("dd/MM/yyyy HH:mm"));
                                                 table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(m.Entidade?.Nome ?? "N/D").Bold();
                                                 table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(m.TipoOperacao ?? "N/D");
                                                 table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(m.Descricao ?? "N/D");
                                                 table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).AlignRight().Text(valorFormatado).Bold().FontColor(corValor);
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(m.Conta?.Banco ?? "N/D");
                                             }
 
                                             string sinalTotalExt = totalExtratoExt > 0 ? "+ " : (totalExtratoExt < 0 ? "- " : "");
-                                            string totalExtFormatado = $"{sinalTotalExt}MT {Math.Abs(totalExtratoExt):N2}";
+                                            string totalExtFormatado = $"{sinalTotalExt}MT {Math.Abs(totalExtratoExt).ToString("N2", culturaPt)}";
 
-                                            table.Cell().ColumnSpan(4).Background("#f1f5f9").Padding(4).Text("TOTAL").Bold();
+                                            table.Cell().ColumnSpan(4).Background("#f1f5f9").Padding(4).Text("SALDO LÍQUIDO").Bold();
                                             table.Cell().Background("#f1f5f9").Padding(4).AlignRight().Text(totalExtFormatado).Bold().FontColor("#079b62");
-                                            table.Cell().Background("#f1f5f9").Padding(4).Text("");
-                                        }
-                                        else if (tipoRelatorio == "ExtratoInterno")
-                                        {
-                                            table.ColumnsDefinition(c =>
-                                            {
-                                                c.RelativeColumn(2); c.RelativeColumn(2.5f); c.RelativeColumn(2.5f); c.RelativeColumn(2); c.RelativeColumn(3);
-                                            });
-
-                                            table.Header(h =>
-                                            {
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("Data").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("Origem").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("Destino").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).AlignRight().Text("Valor").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("Descrição").Bold();
-                                            });
-
-                                            decimal totalExtratoInt = 0;
-                                            foreach (var m in listaExtratoIntFiltro)
-                                            {
-                                                totalExtratoInt += m.Debito;
-
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(m.DataCadastro.ToString("dd/MM/yyyy HH:mm"));
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(m.ContaOrigem?.Banco ?? "N/D");
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(m.ContaDestino?.Banco ?? "N/D");
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).AlignRight().Text($"{m.Debito:N2} MT").Bold();
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(m.Descricao ?? "N/D");
-                                            }
-
-                                            table.Cell().ColumnSpan(3).Background("#f1f5f9").Padding(4).Text("TOTAL GERAL").Bold();
-                                            table.Cell().Background("#f1f5f9").Padding(4).AlignRight().Text($"{totalExtratoInt:N2} MT").Bold().FontColor("#079b62");
-                                            table.Cell().Background("#f1f5f9").Padding(4).Text("");
                                         }
                                         else if (tipoRelatorio == "VencimentosProximos" || tipoRelatorio == "PagamentosPendentes" || tipoRelatorio == "PagamentosFeitos")
                                         {
-                                            bool isMora = tipoRelatorio == "PagamentosPendentes";
                                             table.ColumnsDefinition(c =>
                                             {
-                                                c.RelativeColumn(2); c.RelativeColumn(2); c.RelativeColumn(3); c.RelativeColumn(1.5f);
-                                                c.RelativeColumn(1.5f); c.RelativeColumn(2); c.RelativeColumn(1.5f);
+                                                c.RelativeColumn(3);
+                                                c.RelativeColumn(1.5f);
+                                                c.RelativeColumn(1.5f);
+                                                c.RelativeColumn(2);
+                                                c.RelativeColumn(2);
                                             });
 
                                             table.Header(h =>
                                             {
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("Gestor").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("Cliente").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("CRR").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("Vencimento").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).AlignRight().Text("Valor por Pagar").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).AlignCenter().Text(isMora ? "Atraso" : "Estado").Bold();
+                                                h.Cell().Background("#edf2f7").Padding(4).Text("Credor").Bold();
+                                                h.Cell().Background("#edf2f7").Padding(4).Text("Ref.").Bold();
+                                                h.Cell().Background("#edf2f7").Padding(4).Text("Prestação").Bold();
+                                                h.Cell().Background("#edf2f7").Padding(4).Text(tipoRelatorio == "PagamentosFeitos" ? "Data Pagamento" : "Vencimento").Bold();
+                                                h.Cell().Background("#edf2f7").Padding(4).AlignRight().Text(tipoRelatorio == "PagamentosFeitos" ? "Valor Pago" : "Por Pagar").Bold();
                                             });
 
-                                            decimal totalAmortizacoes = 0;
+                                            decimal totalAmort = 0m;
                                             foreach (var item in listaAmortFiltro)
                                             {
-                                                int dias = (DateTime.Today - item.Vencimento.Date).Days;
-                                                decimal total = item.PrincipalPorPagar + item.JuroPorPagar + item.MultaPorPagar;
-                                                totalAmortizacoes += total;
+                                                decimal valorLinha = tipoRelatorio == "PagamentosFeitos"
+                                                    ? item.PrestacaoPago
+                                                    : Math.Max(0m, item.TotalPorPagar);
+                                                totalAmort += valorLinha;
 
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(item.Pedido?.Gestor?.Nome ?? "N/D");
+                                                string refStr = item.Pedido?.CRR.HasValue == true
+                                                    ? item.Pedido.CRR.Value.ToString("0")
+                                                    : $"#{item.PedidoId}";
+
+                                                string dataStr = tipoRelatorio == "PagamentosFeitos"
+                                                    ? (item.DataPagamento?.ToString("dd/MM/yyyy") ?? item.Vencimento.ToString("dd/MM/yyyy"))
+                                                    : item.Vencimento.ToString("dd/MM/yyyy");
+
                                                 table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(item.Pedido?.Entidade?.Nome ?? "N/D").Bold();
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(item.Pedido?.CRR?.ToString() ?? "N/D");
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(item.Vencimento.ToString("dd/MM/yyyy"));
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).AlignRight().Text($"{total:N2} MT").Bold();
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).AlignCenter().Text(isMora ? $"+{dias} dias" : "Liquidado");
+                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(refStr);
+                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text($"#{item.NR}");
+                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(dataStr);
+                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).AlignRight().Text($"MT {valorLinha.ToString("N2", culturaPt)}").Bold();
                                             }
 
-                                            table.Cell().ColumnSpan(4).Background("#f1f5f9").Padding(4).Text("TOTAL GERAL").Bold();
-                                            table.Cell().Background("#f1f5f9").Padding(4).AlignRight().Text($"{totalAmortizacoes:N2} MT").Bold().FontColor("#c53030");
-                                            table.Cell().Background("#f1f5f9").Padding(4).Text("");
+                                            table.Cell().ColumnSpan(4).Background("#f1f5f9").Padding(4).Text($"TOTAL ({listaAmortFiltro.Count} registos)").Bold();
+                                            table.Cell().Background("#f1f5f9").Padding(4).AlignRight().Text($"MT {totalAmort.ToString("N2", culturaPt)}").Bold().FontColor("#079b62");
                                         }
                                         else
                                         {
                                             table.ColumnsDefinition(c =>
                                             {
-                                                c.RelativeColumn(2); c.RelativeColumn(3); c.RelativeColumn(1.5f);
-                                                c.RelativeColumn(1.5f); c.RelativeColumn(2); c.RelativeColumn(1);
-                                                c.RelativeColumn(1); c.RelativeColumn(2);
+                                                c.RelativeColumn(3);
+                                                c.RelativeColumn(1.5f);
+                                                c.RelativeColumn(2);
+                                                c.RelativeColumn(2);
+                                                c.RelativeColumn(2);
+                                                c.RelativeColumn(2);
                                             });
 
                                             table.Header(h =>
                                             {
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("Gestor").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("Cliente").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("CRR").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).Text("Data").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).AlignRight().Text("Valor").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).AlignCenter().Text("Prazo").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).AlignRight().Text("Taxa").Bold();
-                                                h.Cell().Background("#edf2f7").Padding(4).AlignRight().Text("Prestação").Bold();
+                                                h.Cell().Background("#edf2f7").Padding(4).Text("Credor").Bold();
+                                                h.Cell().Background("#edf2f7").Padding(4).Text("Ref.").Bold();
+                                                h.Cell().Background("#edf2f7").Padding(4).Text("1.º Vencimento").Bold();
+                                                h.Cell().Background("#edf2f7").Padding(4).AlignRight().Text("Valor Inicial").Bold();
+                                                h.Cell().Background("#edf2f7").Padding(4).AlignRight().Text("Valor Pago").Bold();
+                                                h.Cell().Background("#edf2f7").Padding(4).AlignRight().Text("Saldo Vigente").Bold();
                                             });
 
-                                            decimal totalValorPedidos = 0;
-                                            decimal totalPrestacaoPedidos = 0;
+                                            decimal totalInicial = 0m;
+                                            decimal totalPago = 0m;
+                                            decimal totalVigente = 0m;
 
                                             foreach (var p in listaPedidosFiltro)
                                             {
-                                                decimal val = p.ValorDecisao ?? p.Valor;
-                                                decimal prest = p.PrestacaoDecisao ?? p.Prestacao;
-                                                totalValorPedidos += val;
-                                                totalPrestacaoPedidos += prest;
+                                                decimal vigente = Math.Max(0m, p.ValorVigente);
+                                                totalInicial += p.Valor;
+                                                totalPago += p.ValorPago;
+                                                totalVigente += vigente;
 
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(p.Gestor?.Nome ?? "N/D");
+                                                string refStr = p.CRR.HasValue ? p.CRR.Value.ToString("0") : $"#{p.Id}";
+
                                                 table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(p.Entidade?.Nome ?? "N/D").Bold();
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(p.CRR?.ToString() ?? "N/D");
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text((p.DataDesembolso ?? p.DataCadastro).ToString("dd/MM/yyyy"));
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).AlignRight().Text($"{val:N2} MT").Bold();
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).AlignCenter().Text($"{(p.PrazoDecisao ?? p.Prazo)} m");
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).AlignRight().Text($"{(p.TaxaDecisao ?? p.Taxa):N2}%");
-                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).AlignRight().Text($"{prest:N2} MT").FontColor("#079b62");
+                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(refStr);
+                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).Text(p.DataPrimeiroVencimento.ToString("dd/MM/yyyy"));
+                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).AlignRight().Text($"MT {p.Valor.ToString("N2", culturaPt)}");
+                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).AlignRight().Text($"MT {p.ValorPago.ToString("N2", culturaPt)}");
+                                                table.Cell().BorderBottom(0.5f).BorderColor("#e2e8f0").Padding(4).AlignRight().Text($"MT {vigente.ToString("N2", culturaPt)}").Bold();
                                             }
 
-                                            table.Cell().ColumnSpan(4).Background("#f1f5f9").Padding(4).Text("TOTAL").Bold();
-                                            table.Cell().Background("#f1f5f9").Padding(4).AlignRight().Text($"{totalValorPedidos:N2} MT").Bold();
-                                            table.Cell().Background("#f1f5f9").Padding(4).Text("");
-                                            table.Cell().Background("#f1f5f9").Padding(4).Text("");
-                                            table.Cell().Background("#f1f5f9").Padding(4).AlignRight().Text($"{totalPrestacaoPedidos:N2} MT").Bold().FontColor("#079b62");
+                                            table.Cell().ColumnSpan(3).Background("#f1f5f9").Padding(4).Text($"TOTAL ({listaPedidosFiltro.Count} dívidas)").Bold();
+                                            table.Cell().Background("#f1f5f9").Padding(4).AlignRight().Text($"MT {totalInicial.ToString("N2", culturaPt)}").Bold();
+                                            table.Cell().Background("#f1f5f9").Padding(4).AlignRight().Text($"MT {totalPago.ToString("N2", culturaPt)}").Bold();
+                                            table.Cell().Background("#f1f5f9").Padding(4).AlignRight().Text($"MT {totalVigente.ToString("N2", culturaPt)}").Bold().FontColor("#079b62");
                                         }
                                     });
                                 });
@@ -681,22 +564,7 @@ namespace Analise.Controllers
             });
 
             byte[] pdfBytes = document.GeneratePdf();
-            return File(pdfBytes, "application/pdf", $"Relatorio_{tipoRelatorio}_{DateTime.Now:yyyyMMdd}.pdf");
-        }
-
-        private static void HeaderTabelaPedidos(TableDescriptor table)
-        {
-            table.Header(h =>
-            {
-                h.Cell().Background("#edf2f7").Padding(4).Text("Gestor").Bold();
-                h.Cell().Background("#edf2f7").Padding(4).Text("Cliente").Bold();
-                h.Cell().Background("#edf2f7").Padding(4).Text("CRR").Bold();
-                h.Cell().Background("#edf2f7").Padding(4).Text("Data").Bold();
-                h.Cell().Background("#edf2f7").Padding(4).AlignRight().Text("Valor").Bold();
-                h.Cell().Background("#edf2f7").Padding(4).AlignCenter().Text("Prazo").Bold();
-                h.Cell().Background("#edf2f7").Padding(4).AlignRight().Text("Taxa").Bold();
-                h.Cell().Background("#edf2f7").Padding(4).AlignRight().Text("Prestação").Bold();
-            });
+            return File(pdfBytes, "application/pdf", $"Relatorio_Dividas_{tipoRelatorio}_{DateTime.Now:yyyyMMdd}.pdf");
         }
     }
 }

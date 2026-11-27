@@ -75,11 +75,6 @@
                                     <div class="text-muted" style="font-size: 11px;">@item.Email</div>
                                 </td>
                                 <td>
-                                    <span class="badge bg-light text-dark border">
-                                        <i class="fa-solid fa-location-dot me-1 text-secondary"></i> @(item.Agencia?.Nome ?? "Geral / Sede")
-                                    </span>
-                                </td>
-                                <td>
                                     @{
                                         string badgeClass = item.Perfil switch
                                         {

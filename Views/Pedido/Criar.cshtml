@@ -1,6 +1,7 @@
 ﻿@model Analise.Models.PedidoModel
+@using Analise.Models
 @{
-    ViewData["Title"] = "Registar Novo Pedido";
+    ViewData["Title"] = "Registar Nova Dívida";
 }
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -8,227 +9,332 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/css/select2.min.css" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/select2-bootstrap-5-theme/1.3.0/select2-bootstrap-5-theme.min.css" />
 
-<div class="text-center">
+<div class="container-fluid px-4 py-3">
     @if (TempData["MensagemSucesso"] != null)
     {
-        <div class="alert alert-success" role="alert">
-            <button type="button" class="btn btn-danger btn-sm close-alert" aria-label="Close">X</button>
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
             @TempData["MensagemSucesso"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     }
-
     @if (TempData["MensagemErro"] != null)
     {
-        <div class="alert alert-danger" role="alert">
-            <button type="button" class="btn btn-danger btn-sm close-alert" aria-label="Close">X</button>
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
             @TempData["MensagemErro"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     }
-</div>
 
-<div class="container-fluid px-4 py-3">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="fw-bold text-dark mb-1">Registar Novo Pedido</h2>
-            <p class="text-muted small mb-0">Preencha os dados abaixo para submeter um novo pedido de crédito no sistema.</p>
+            <h2 class="fw-bold text-dark mb-1">Registar Nova Dívida</h2>
+            <p class="text-muted small mb-0">Ao submeter, a dívida entra como vigente, gera o plano de amortização e lança no extrato externo.</p>
         </div>
-        <a asp-action="Ver" class="btn btn-outline-secondary rounded-2 px-3 d-flex align-items-center gap-2">
-            <i class="fa-solid fa-arrow-left"></i> Voltar à Lista
+        <a asp-action="Ver" class="btn btn-outline-secondary rounded-2 px-3">
+            <i class="fa-solid fa-arrow-left me-1"></i> Voltar à Lista
         </a>
     </div>
 
-    <div class="card shadow-sm border-0 rounded-4 bg-white">
-        <div class="card-body p-4">
-            <form asp-action="Criar" method="post" id="formCriarPedido">
-                @Html.AntiForgeryToken()
+    <form asp-action="Criar" method="post" id="formCriarDivida">
+        @Html.AntiForgeryToken()
 
+        <div class="card shadow-sm border-0 rounded-4 bg-white mb-4">
+            <div class="card-body p-4">
                 <div class="row g-3">
-                    <!-- Entidade / Cliente -->
-                    <div class="col-md-6">
-                        <label asp-for="EntidadeId" class="form-label fw-semibold text-secondary">Entidade / Cliente</label>
-                        <select asp-for="EntidadeId" asp-items="Model.ListaEntidades" class="form-select rounded-2 shadow-sm" id="selectEntidade">
-                            <option value="">-- Selecione ou pesquise a Entidade --</option>
+                    <!-- Credor / Entidade -->
+                    <div class="col-md-5">
+                        <label asp-for="EntidadeId" class="form-label fw-semibold text-secondary">Credor / Entidade</label>
+                        <select asp-for="EntidadeId" asp-items="Model.ListaEntidades" class="form-select rounded-2" id="selectEntidade">
+                            <option value="">-- Selecione ou pesquise o Credor --</option>
                         </select>
                         <span asp-validation-for="EntidadeId" class="text-danger small"></span>
                     </div>
 
-                    <!-- CRR Gerado Automaticamente -->
-                    <div class="col-md-6 d-none">
-                        <label class="form-label fw-semibold text-secondary">Código CRR Gerado</label>
-                        <input type="text" class="form-control rounded-2 shadow-sm bg-light fw-bold text-success" readonly id="txtCRR" placeholder="Será gerado ao selecionar a entidade..." />
+                    <!-- Número CRR -->
+                    <div class="col-md-2">
+                        <label asp-for="CRR" class="form-label fw-semibold text-secondary">Número CRR</label>
+                        <input asp-for="CRR" type="text" class="form-control rounded-2 bg-light font-monospace fw-bold" readonly id="txtCrr" placeholder="Auto" />
+                        <span asp-validation-for="CRR" class="text-danger small"></span>
                     </div>
 
-                    <!-- Gestor Responsável -->
-                    <div class="col-md-6">
-                        <label asp-for="GestorId" class="form-label fw-semibold text-secondary">Gestor Responsável</label>
-                        <select asp-for="GestorId" asp-items="Model.ListaGestores" class="form-select rounded-2 shadow-sm" id="selectGestor">
-                            <option value="">-- Selecione ou pesquise o Gestor --</option>
-                        </select>
-                        <span asp-validation-for="GestorId" class="text-danger small"></span>
+                    <!-- Tipo de Prestação -->
+                    <div class="col-md-2">
+                        <label asp-for="TipoPrestacao" class="form-label fw-semibold text-secondary">Tipo de Prestação</label>
+                        <select asp-for="TipoPrestacao" asp-items="Html.GetEnumSelectList<TipoPrestacaoDividaEnum>()" class="form-select rounded-2" id="ddlTipoPrestacao"></select>
+                        <span asp-validation-for="TipoPrestacao" class="text-danger small"></span>
                     </div>
 
-                    <!-- Valor do Empréstimo -->
+                    <!-- 1º Vencimento -->
                     <div class="col-md-3">
-                        <label asp-for="Valor" class="form-label fw-semibold text-secondary">Valor do Empréstimo (MT)</label>
-                        <input asp-for="Valor" class="form-control rounded-2 shadow-sm" type="number" step="0.01" placeholder="0.00" id="txtValor" />
+                        <label asp-for="DataPrimeiroVencimento" class="form-label fw-semibold text-secondary">1.º Vencimento</label>
+                        <input asp-for="DataPrimeiroVencimento" type="date" class="form-control rounded-2" id="txtDataInicio" />
+                        <span asp-validation-for="DataPrimeiroVencimento" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Valor da Dívida -->
+                    <div class="col-md-3">
+                        <label asp-for="Valor" class="form-label fw-semibold text-secondary">Valor da Dívida (MT)</label>
+                        <input asp-for="Valor" type="number" step="0.01" class="form-control rounded-2" placeholder="0.00" id="txtValor" />
                         <span asp-validation-for="Valor" class="text-danger small"></span>
                     </div>
 
-                    <!-- Prazo em Meses -->
+                    <!-- Prazo -->
                     <div class="col-md-3">
-                        <label asp-for="Prazo" class="form-label fw-semibold text-secondary">Prazo (Meses)</label>
-                        <input asp-for="Prazo" class="form-control rounded-2 shadow-sm" type="number" placeholder="Ex: 12" id="txtPrazo" />
+                        <label asp-for="Prazo" class="form-label fw-semibold text-secondary">Prazo (Meses / Ciclos)</label>
+                        <input asp-for="Prazo" type="number" min="1" class="form-control rounded-2" placeholder="Ex: 12" id="txtPrazo" />
                         <span asp-validation-for="Prazo" class="text-danger small"></span>
                     </div>
 
-                    <!-- Taxa de Juro (%) -->
+                    <!-- Taxa de Juro -->
                     <div class="col-md-3">
-                        <label asp-for="Taxa" class="form-label fw-semibold text-secondary">Taxa de Juro (%)</label>
-                        <input asp-for="Taxa" class="form-control rounded-2 shadow-sm" type="number" step="0.01" placeholder="Ex: 5.00" id="txtTaxa" />
+                        <label asp-for="Taxa" class="form-label fw-semibold text-secondary">Taxa de Juro Mensal (%)</label>
+                        <input asp-for="Taxa" type="number" step="0.01" class="form-control rounded-2" placeholder="Ex: 10.00" id="txtTaxa" />
                         <span asp-validation-for="Taxa" class="text-danger small"></span>
                     </div>
 
-                    <!-- Prestação Mensal (Juro Composto) -->
+                    <!-- Prestação / Referência -->
                     <div class="col-md-3">
-                        <label asp-for="Prestacao" class="form-label fw-semibold text-secondary">Prestação Mensal (MT)</label>
-                        <input asp-for="Prestacao" class="form-control rounded-2 shadow-sm bg-light" type="number" step="0.01" readonly id="txtPrestacao" />
-                        <span asp-validation-for="Prestacao" class="text-danger small"></span>
+                        <label asp-for="Prestacao" class="form-label fw-semibold text-secondary">Prestação Ref. (MT)</label>
+                        <input asp-for="Prestacao" type="number" step="0.01" class="form-control rounded-2 bg-light" readonly id="txtPrestacao" />
                     </div>
 
-                    <!-- Destino do Crédito -->
+                    <!-- Destino / Observação -->
                     <div class="col-md-12">
-                        <label asp-for="Destino" class="form-label fw-semibold text-secondary">Destino do Crédito</label>
-                        <textarea asp-for="Destino" class="form-control rounded-2 shadow-sm" rows="3" placeholder="Descreva detalhadamente o destino ou finalidade do crédito..."></textarea>
-                        <span asp-validation-for="Destino" class="text-danger small"></span>
+                        <label asp-for="Destino" class="form-label fw-semibold text-secondary">Descrição / Finalidade</label>
+                        <textarea asp-for="Destino" class="form-control rounded-2" rows="2" placeholder="Ex: Empréstimo bancário, mútuo com pessoa, compra a prazo..."></textarea>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PLANO DE AMORTIZAÇÃO COM DATAS AJUSTÁVEIS -->
+        <div class="card border-0 shadow-sm rounded-4 bg-white mb-4">
+            <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-calendar-days text-success me-2" style="color: #079b62 !important;"></i>
+                        Plano de Amortização (Ajuste Manual de Datas)
+                    </h5>
+                    <p class="text-muted small mb-0">As datas são geradas automaticamente, mas você pode alterar qualquer data de vencimento antes de submeter.</p>
+                </div>
+                <span class="badge bg-light text-dark border font-monospace px-3 py-2" id="badgeTotalPlano">Total: MT 0.00</span>
+            </div>
+            <div class="card-body p-4 pt-2">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 border rounded-3 overflow-hidden">
+                        <thead class="table-light text-muted small">
+                            <tr>
+                                <th class="ps-3 py-2 text-center" style="width: 70px;">Nr</th>
+                                <th class="py-2" style="width: 190px;">Data de Vencimento</th>
+                                <th class="py-2 text-end">Capital (MT)</th>
+                                <th class="py-2 text-end">Juro (MT)</th>
+                                <th class="py-2 text-end pe-3">Prestação (MT)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyPlanoAmortizacao">
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    Preencha Valor, Prazo e Taxa para gerar o plano de amortização.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
 
                 <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
                     <a asp-action="Ver" class="btn btn-light px-4 rounded-2 text-secondary border">Cancelar</a>
-                    <button type="submit" class="btn btn-success px-4 rounded-2 text-white fw-normal" style="background-color: #079b62; border-color: #079b62;">
-                        <i class="fa-solid fa-check me-1"></i> Registar Pedido
+                    <button type="submit" class="btn btn-success px-4 rounded-2 text-white" style="background-color: #079b62; border-color: #079b62;">
+                        <i class="fa-solid fa-check me-1"></i> Submeter Dívida Vigente
                     </button>
                 </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Modal de Alerta de Pedido Ativo -->
-<div class="modal fade" id="modalPedidoAtivo" tabindex="-1" aria-labelledby="modalPedidoAtivoLabel" aria-hidden="true" data-bs-backdrop="static">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow rounded-4">
-            <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2" id="modalPedidoAtivoLabel">
-                    <i class="fa-solid fa-triangle-exclamation text-warning fs-4"></i> Pedido Ativo Encontrado
-                </h5>
-            </div>
-            <div class="modal-body py-3">
-                <p class="mb-0 text-secondary" id="modalMensagemTexto">
-                    Esta entidade já possui um pedido ativo. Será redirecionado para visualizar os detalhes desse pedido.
-                </p>
-            </div>
-            <div class="modal-footer border-0 pt-0">
-                <button type="button" class="btn btn-success rounded-2 px-4 text-white" id="btnVerDetalhes" style="background-color: #079b62; border-color: #079b62;">
-                    <i class="fa-solid fa-eye me-1"></i> Ver Detalhes
-                </button>
             </div>
         </div>
-    </div>
+    </form>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
-
     <script>
         document.addEventListener("DOMContentLoaded", function () {
-            $('#selectEntidade').select2({
+            const $selectEntidade = $('#selectEntidade');
+            $selectEntidade.select2({
                 theme: 'bootstrap-5',
-                placeholder: '-- Selecione ou pesquise a Entidade --',
+                placeholder: '-- Selecione ou pesquise o Credor --',
                 allowClear: true,
                 width: '100%'
             });
 
-            $('#selectGestor').select2({
-                theme: 'bootstrap-5',
-                placeholder: '-- Selecione ou pesquise o Gestor --',
-                allowClear: true,
-                width: '100%'
-            });
+            const elCrr = document.getElementById("txtCrr");
+            const elValor = document.getElementById("txtValor");
+            const elPrazo = document.getElementById("txtPrazo");
+            const elTaxa = document.getElementById("txtTaxa");
+            const elPrestacao = document.getElementById("txtPrestacao");
+            const elTipo = document.getElementById("ddlTipoPrestacao");
+            const elDataInicio = document.getElementById("txtDataInicio");
+            const tbody = document.getElementById("tbodyPlanoAmortizacao");
+            const badgeTotal = document.getElementById("badgeTotalPlano");
 
-            const txtValor = document.getElementById("txtValor");
-            const txtPrazo = document.getElementById("txtPrazo");
-            const txtTaxa = document.getElementById("txtTaxa");
-            const txtPrestacao = document.getElementById("txtPrestacao");
-            const selectEntidade = document.getElementById("selectEntidade");
-            const txtCRR = document.getElementById("txtCRR");
-
-            // Instância do Modal Bootstrap
-            const modalElement = document.getElementById('modalPedidoAtivo');
-            const modalPedidoAtivo = new bootstrap.Modal(modalElement);
-            const btnVerDetalhes = document.getElementById('btnVerDetalhes');
-            const modalMensagemTexto = document.getElementById('modalMensagemTexto');
-
-            function atualizarCRRPreview() {
-                const entidadeId = selectEntidade.value;
-                if (entidadeId) {
-                    txtCRR.value = entidadeId;
-                } else {
-                    txtCRR.value = "";
-                }
-            }
-
-            // --- VERIFICAÇÃO COM MODAL E REDIRECIONAMENTO ---
-            $('#selectEntidade').on('change', function () {
-                const entidadeId = selectEntidade.value;
-
-                if (entidadeId) {
-                    atualizarCRRPreview();
-
-                    fetch(`/Pedido/VerificarPedidoAtivo?entidadeId=${entidadeId}`)
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data.possuiPedidoAtivo) {
-                                modalMensagemTexto.innerHTML = `A entidade selecionada já possui um pedido no estado <strong class="text-dark">${data.estado}</strong>. Não é possível submeter uma nova solicitação.`;
-
-                                // Configurar o botão para redirecionar ao clicar
-                                btnVerDetalhes.onclick = function () {
-                                    window.location.href = `/Pedido/Detalhes/${data.pedidoId}`;
-                                };
-
-                                modalPedidoAtivo.show();
-                            }
-                        })
-                        .catch(err => console.error("Erro ao verificar pedido ativo:", err));
-                } else {
-                    txtCRR.value = "";
-                }
-            });
-
-            function calcularPrestacaoComposta() {
-                const pv = parseFloat(txtValor.value) || 0;
-                const n = parseInt(txtPrazo.value) || 0;
-                const i = (parseFloat(txtTaxa.value) || 0) / 100;
-
-                if (pv > 0 && n > 0) {
-                    let prestacao = 0;
-                    if (i > 0) {
-                        const fator = Math.pow(1 + i, n);
-                        prestacao = pv * (i * fator) / (fator - 1);
-                    } else {
-                        prestacao = pv / n;
+            // Guarda datas ajustadas manualmente caso o formulário seja reexibido por validação
+            const datasManuais = {};
+            @if (Model?.PlanoAmortizacao != null)
+                {
+                    for (int i = 0; i < Model.PlanoAmortizacao.Count; i++)
+                    {
+                        var itemPlano = Model.PlanoAmortizacao[i];
+                        if (itemPlano.Vencimento != default)
+                        {
+                            <text>datasManuais[@i] = "@itemPlano.Vencimento.ToString("yyyy-MM-dd")"; </text>
                     }
-                    txtPrestacao.value = prestacao.toFixed(2);
-                } else {
-                    txtPrestacao.value = "";
+                    }
                 }
+
+                async function atualizarCrrPorEntidade() {
+                    const entidadeId = $selectEntidade.val();
+                    if (!entidadeId) {
+                        if (elCrr) elCrr.value = "";
+                        return;
+                    }
+
+                    try {
+                        const resp = await fetch(`/Pedido/ObterProximoCrr?entidadeId=${encodeURIComponent(entidadeId)}`);
+                        if (resp.ok) {
+                            const data = await resp.json();
+                            if (elCrr) elCrr.value = data.crr || "";
+                        }
+                    } catch (e) {
+                        console.error("Erro ao obter próximo CRR:", e);
+                    }
+                }
+
+            $selectEntidade.on("change", atualizarCrrPorEntidade);
+
+            function addMonthsIso(dateStr, monthsToAdd) {
+                const parts = (dateStr || "").split("-");
+                if (parts.length !== 3) return "";
+                const year = parseInt(parts[0], 10);
+                const month = parseInt(parts[1], 10) - 1;
+                const day = parseInt(parts[2], 10);
+                const d = new Date(year, month + monthsToAdd, day);
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, "0");
+                const dayStr = String(d.getDate()).padStart(2, "0");
+                return `${y}-${m}-${dayStr}`;
             }
 
-            if (txtValor && txtPrazo && txtTaxa) {
-                txtValor.addEventListener("input", calcularPrestacaoComposta);
-                txtPrazo.addEventListener("input", calcularPrestacaoComposta);
-                txtTaxa.addEventListener("input", calcularPrestacaoComposta);
+            function renderizarPlano() {
+                const valor = parseFloat(elValor.value) || 0;
+                const prazo = Math.max(1, parseInt(elPrazo.value, 10) || 1);
+                const taxaMensal = (parseFloat(elTaxa.value) || 0) / 100;
+                const tipo = parseInt(elTipo.value, 10);
+                const dataBase = elDataInicio.value || new Date().toISOString().slice(0, 10);
+
+                if (valor <= 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-muted">Preencha Valor, Prazo e Taxa para gerar o plano de amortização.</td></tr>`;
+                    elPrestacao.value = "";
+                    badgeTotal.textContent = "Total: MT 0.00";
+                    return;
+                }
+
+                let linhas = [];
+
+                if (tipo === 1) {
+                    const juroTotal = +(valor * taxaMensal * prazo).toFixed(2);
+                    const totalUnico = +(valor + juroTotal).toFixed(2);
+                    linhas.push({
+                        nr: 1,
+                        vencimento: addMonthsIso(dataBase, prazo - 1),
+                        capital: +valor.toFixed(2),
+                        juro: juroTotal,
+                        prestacao: totalUnico
+                    });
+                } else if (tipo === 2) {
+                    let pmt = 0;
+                    if (taxaMensal > 0) {
+                        const fator = Math.pow(1 + taxaMensal, prazo);
+                        pmt = valor * (taxaMensal * fator) / (fator - 1);
+                    } else {
+                        pmt = valor / prazo;
+                    }
+
+                    let saldo = valor;
+                    for (let i = 1; i <= prazo; i++) {
+                        const juro = +(saldo * taxaMensal).toFixed(2);
+                        const capital = (i === prazo) ? +saldo.toFixed(2) : +(pmt - juro).toFixed(2);
+                        const prestacao = (i === prazo) ? +(capital + juro).toFixed(2) : +pmt.toFixed(2);
+                        saldo = Math.max(0, saldo - capital);
+
+                        linhas.push({
+                            nr: i,
+                            vencimento: addMonthsIso(dataBase, i - 1),
+                            capital,
+                            juro,
+                            prestacao
+                        });
+                    }
+                } else {
+                    let saldoCapital = valor;
+                    const amortBase = +(valor / prazo).toFixed(2);
+                    for (let i = 1; i <= prazo; i++) {
+                        const juroMes = +(saldoCapital * taxaMensal).toFixed(2);
+                        const capitalMes = (i === prazo) ? +saldoCapital.toFixed(2) : amortBase;
+                        const prestacaoMes = +(juroMes + capitalMes).toFixed(2);
+                        saldoCapital = Math.max(0, saldoCapital - capitalMes);
+
+                        linhas.push({
+                            nr: i,
+                            vencimento: addMonthsIso(dataBase, i - 1),
+                            capital: capitalMes,
+                            juro: juroMes,
+                            prestacao: prestacaoMes
+                        });
+                    }
+                }
+
+                elPrestacao.value = (linhas[0]?.prestacao ?? 0).toFixed(2);
+
+                let somaTotal = 0;
+                tbody.innerHTML = linhas.map((l, idx) => {
+                    somaTotal += l.prestacao;
+                    const dataFinal = datasManuais[idx] || l.vencimento;
+                    return `
+                                <tr>
+                                    <td class="ps-3 text-center fw-semibold">
+                                        ${l.nr}
+                                        <input type="hidden" name="PlanoAmortizacao[${idx}].NR" value="${l.nr}" />
+                                        <input type="hidden" name="PlanoAmortizacao[${idx}].Capital" value="${l.capital.toFixed(2)}" />
+                                        <input type="hidden" name="PlanoAmortizacao[${idx}].Juro" value="${l.juro.toFixed(2)}" />
+                                        <input type="hidden" name="PlanoAmortizacao[${idx}].Prestacao" value="${l.prestacao.toFixed(2)}" />
+                                    </td>
+                                    <td>
+                                        <input type="date" name="PlanoAmortizacao[${idx}].Vencimento" value="${dataFinal}" class="form-control form-control-sm input-vencimento-plano" data-idx="${idx}" required />
+                                    </td>
+                                    <td class="text-end font-monospace">${l.capital.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                    <td class="text-end font-monospace">${l.juro.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                    <td class="text-end pe-3 font-monospace fw-bold">${l.prestacao.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                </tr>
+                            `;
+                }).join("");
+
+                tbody.querySelectorAll(".input-vencimento-plano").forEach(inp => {
+                    inp.addEventListener("change", function () {
+                        datasManuais[this.dataset.idx] = this.value;
+                    });
+                });
+
+                badgeTotal.textContent = `Total: MT ${somaTotal.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            }
+
+            [elValor, elPrazo, elTaxa, elTipo, elDataInicio].forEach(el => {
+                if (el) {
+                    el.addEventListener("input", renderizarPlano);
+                    el.addEventListener("change", renderizarPlano);
+                }
+            });
+
+            renderizarPlano();
+            if ($selectEntidade.val() && (!elCrr || !elCrr.value)) {
+                atualizarCrrPorEntidade();
             }
         });
     </script>

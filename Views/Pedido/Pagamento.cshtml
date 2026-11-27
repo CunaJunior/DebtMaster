@@ -1,8 +1,8 @@
 ﻿@model Analise.Models.PedidoModel
+@using Analise.Models
 @{
-    ViewData["Title"] = "Pagamento das prestações";
-    var listaAmortizacoes = ViewBag.ListaAmortizacoes as List<Analise.Models.AmortizacaoModel> ?? new List<Analise.Models.AmortizacaoModel>();
-    var historicoMovimentos = ViewBag.HistoricoMovimentos as List<Analise.Models.MovimentoExternoModel> ?? new List<Analise.Models.MovimentoExternoModel>();
+    ViewData["Title"] = "Pagamento / Reembolso";
+    var listaAmortizacoes = ViewBag.ListaAmortizacoes as List<Analise.Models.AmortizacaoModel> ?? Model.PlanoAmortizacao ?? new List<Analise.Models.AmortizacaoModel>();
 }
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -12,11 +12,13 @@
     <!-- Cabeçalho da Página -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="fw-bold text-dark mb-1">Efectuar Pagamento - CRR #@(Model.Id)</h2>
-            <p class="text-muted small mb-0">Recebimentos</p>
+            <h2 class="fw-bold text-dark mb-1">Efectuar Pagamento / Reembolso - #@(Model.Id)</h2>
+            <p class="text-muted small mb-0">
+                Modalidade: <strong>@Model.TipoPrestacao</strong> | Saldo Vigente: <strong class="text-danger">MT @Model.ValorVigente.ToString("N2")</strong>
+            </p>
         </div>
         <a asp-controller="Pedido" asp-action="Ver" class="btn btn-outline-secondary rounded-2 px-3 d-flex align-items-center gap-2">
-            <i class="fa-solid fa-arrow-left"></i> Voltar à Lista de Créditos
+            <i class="fa-solid fa-arrow-left"></i> Voltar à Lista de Dívidas
         </a>
     </div>
 
@@ -27,7 +29,6 @@
             <div>
                 <i class="fa-solid fa-circle-check me-2"></i> @TempData["MensagemSucesso"]
             </div>
-            <!-- Botão para descarregar o último recibo gerado para este pedido -->
             <a asp-controller="Pedido" asp-action="GerarReciboPagamentoPdf" asp-route-pedidoId="@Model.Id" class="btn btn-sm btn-dark text-white fw-bold" target="_blank">
                 <i class="fa-solid fa-file-pdf me-1"></i> Imprimir Último Recibo
             </a>
@@ -42,16 +43,16 @@
         </div>
     }
 
-    <!-- Informações da Entidade e Resumo -->
+    <!-- Informações da Entidade -->
     <div class="card shadow-sm border-0 rounded-4 bg-white mb-4">
         <div class="card-body p-4">
             <div class="row g-3 align-items-center">
                 <div class="col-md-8">
-                    <span class="d-block text-secondary small fw-semibold">Mutuário (Cliente)</span>
+                    <span class="d-block text-secondary small fw-semibold">Credor / Entidade</span>
                     <h5 class="fw-bold text-dark mb-0">@(Model.Entidade?.Nome) <span class="text-muted small">(ID: #@(Model.EntidadeId))</span></h5>
                 </div>
                 <div class="col-md-4 text-md-end">
-                    <span class="d-block text-secondary small fw-semibold">Número do crédito (CRR)</span>
+                    <span class="d-block text-secondary small fw-semibold">Referência (CRR)</span>
                     <h5 class="font-monospace fw-bold text-success mb-0" style="color: #079b62 !important;">@(Model.CRR.HasValue ? Model.CRR.Value.ToString("0") : "Não atribuído")</h5>
                 </div>
             </div>
@@ -64,33 +65,22 @@
         <input type="hidden" name="pedidoId" value="@(Model.Id)" />
 
         <div class="row g-4 mb-4">
-            <!-- Coluna Esquerda: Valor do Depósito e Conta Bancária -->
+            <!-- Coluna Esquerda: Valor do Pagamento -->
             <div class="col-lg-7">
-                <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100">
-                    <h5 class="fw-bold text-dark mb-3"><i class="fa-solid fa-wallet text-success me-2" style="color: #079b62 !important;"></i>Recebimento</h5>
+                <div class="card border-0 shadow-sm rounded-4 bg-white p-4 h-100 d-flex flex-column justify-content-center">
+                    <h5 class="fw-bold text-dark mb-3">
+                        <i class="fa-solid fa-wallet text-success me-2" style="color: #079b62 !important;"></i>Dados do Reembolso / Pagamento
+                    </h5>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold text-secondary">Valor recebido (MT)</label>
-                        <div class="input-group">
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold text-secondary">Valor pago (MT)</label>
+                        <div class="input-group input-group-lg">
                             <span class="input-group-text bg-light text-secondary fw-bold">MT</span>
-                            <input type="number" step="0.01" id="inputValorDeposito" name="valorDeposito" class="form-control rounded-2 shadow-sm fs-4 fw-bold text-success" placeholder="0.00" />
+                            <input type="number" step="0.01" min="0.01" id="inputValorDeposito" name="valorDeposito" class="form-control rounded-2 shadow-sm fs-3 fw-bold text-success" placeholder="0.00" required />
                         </div>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold text-secondary">Contas</label>
-                        <select name="contaId" class="form-select rounded-2 shadow-sm" required>
-                            <option value="">Selecione a conta de destino...</option>
-                            @if (ViewBag.ListaContas != null)
-                            {
-                                foreach (var c in (List<ContaModel>)ViewBag.ListaContas)
-                                {
-                                    <option value="@(c.Id)">
-                                        @(c.Banco) - @(c.Conta) (@(c.Titular)) - Saldo Atual: MT @(c.Saldo.ToString("N2"))
-                                    </option>
-                                }
-                            }
-                        </select>
+                        <small class="text-muted mt-2 d-block">
+                            <i class="fa-solid fa-circle-info me-1"></i> O valor inserido será distribuído por ordem de vencimento (Juros → Capital por prestação).
+                        </small>
                     </div>
                 </div>
             </div>
@@ -101,11 +91,11 @@
                     <div>
                         <h5 class="fw-bold text-dark mb-3">Resumo da Distribuição</h5>
                         <div class="mb-3 p-3 bg-light rounded-3 border">
-                            <span class="d-block text-secondary small fw-semibold">Total em Dívida</span>
+                            <span class="d-block text-secondary small fw-semibold">Total em Dívida (Plano)</span>
                             <h4 class="fw-bold text-danger mb-0" id="lblTotalDivida">MT 0,00</h4>
                         </div>
                         <div class="mb-3 p-3 bg-light rounded-3 border">
-                            <span class="d-block text-secondary small fw-semibold">Valor Depositado</span>
+                            <span class="d-block text-secondary small fw-semibold">Valor Alocado neste Pagamento</span>
                             <h4 class="fw-bold text-success mb-0" style="color: #079b62 !important;" id="lblTotalAlocado">MT 0,00</h4>
                         </div>
                     </div>
@@ -117,7 +107,7 @@
             </div>
         </div>
 
-        <!-- TABELA DO PLANO DE AMORTIZAÇÃO E MULTAS -->
+        <!-- TABELA DO PLANO DE AMORTIZAÇÃO -->
         <div class="card border-0 shadow-sm rounded-4 bg-white p-4 mb-4">
             <h5 class="fw-bold text-dark mb-3">
                 <i class="fa-solid fa-table-list text-success me-2" style="color: #079b62 !important;"></i> Plano de Amortização
@@ -130,10 +120,6 @@
                             <th class="py-2">Vencimento</th>
                             <th class="py-2 text-end">Capital (Pendente)</th>
                             <th class="py-2 text-end">Juro (Pendente)</th>
-                            <th class="py-2 text-center">Dias Atraso</th>
-                            <th class="py-2 text-end">Multa</th>
-                            <th class="py-2 text-end">Juro a Perdoar</th>
-                            <th class="py-2 text-end">Multa a Perdoar</th>
                             <th class="py-2 text-end pe-3">Total a Pagar</th>
                         </tr>
                     </thead>
@@ -141,36 +127,33 @@
                         @if (listaAmortizacoes.Any())
                         {
                             int index = 0;
-                            foreach (var item in listaAmortizacoes)
+                            foreach (var item in listaAmortizacoes.OrderBy(a => a.NR))
                             {
+                                decimal prestacaoTotal = Math.Round(item.Capital + item.Juro, 2);
+                                decimal pagoLinha = Math.Round(Math.Min(prestacaoTotal, Math.Max(0m, item.PrestacaoPago)), 2);
+
+                                // 1.º abate o juro da prestação, depois o capital da prestação
+                                decimal juroPago = Math.Min(pagoLinha, Math.Max(0m, item.Juro));
+                                decimal juroPendente = Math.Round(Math.Max(0m, item.Juro - juroPago), 2);
+
+                                decimal capitalPago = Math.Max(0m, pagoLinha - juroPago);
+                                decimal capitalPendente = Math.Round(Math.Max(0m, item.Capital - capitalPago), 2);
+
+                                decimal totalPendenteLinha = Math.Round(capitalPendente + juroPendente, 2);
+
                                 <tr class="linha-prestacao"
                                     data-index="@index"
-                                    data-principal="@item.PrincipalPorPagar"
-                                    data-juro="@item.JuroPorPagar"
-                                    data-multa="@item.MultaPorPagar"
-                                    data-dias="@item.DiasAtraso">
+                                    data-principal="@capitalPendente.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                    data-juro="@juroPendente.ToString(System.Globalization.CultureInfo.InvariantCulture)">
 
                                     <input type="hidden" name="Amortizacoes[@index].Id" value="@item.Id" />
 
                                     <td class="ps-3 fw-semibold text-dark">@item.NR</td>
                                     <td><span class="badge bg-light text-dark border px-2 py-1">@item.Vencimento.ToString("dd/MM/yyyy")</span></td>
-                                    <td class="text-end fw-semibold text-secondary">MT @item.PrincipalPorPagar.ToString("N2")</td>
-                                    <td class="text-end text-danger">MT @item.JuroPorPagar.ToString("N2")</td>
-                                    <td class="text-center">
-                                        <span class="badge @(item.DiasAtraso > 0 ? "bg-danger" : "bg-secondary")">@item.DiasAtraso dias</span>
-                                    </td>
-                                    <td class="text-end fw-bold text-warning">MT @item.MultaPorPagar.ToString("N2")</td>
-
-                                    <!-- Campos Editáveis para Perdão -->
-                                    <td class="text-end" style="width: 120px;">
-                                        <input type="number" step="0.01" name="Amortizacoes[@index].JuroAPerdoar" class="form-control form-control-sm text-end input-perdoar-juro" value="@item.JuroAPerdoar" min="0" max="@item.JuroPorPagar" />
-                                    </td>
-                                    <td class="text-end" style="width: 120px;">
-                                        <input type="number" step="0.01" name="Amortizacoes[@index].MultaAPerdoar" class="form-control form-control-sm text-end input-perdoar-multa" value="@item.MultaAPerdoar" min="0" max="@item.MultaPorPagar" />
-                                    </td>
-
+                                    <td class="text-end fw-semibold text-secondary col-capital-pendente">MT @capitalPendente.ToString("N2")</td>
+                                    <td class="text-end text-danger col-juro-pendente">MT @juroPendente.ToString("N2")</td>
                                     <td class="text-end pe-3 fw-bold text-success col-total-prestacao" style="color: #079b62 !important;">
-                                        MT 0.00
+                                        MT @totalPendenteLinha.ToString("N2")
                                     </td>
                                 </tr>
                                 index++;
@@ -179,7 +162,7 @@
                         else
                         {
                             <tr>
-                                <td colspan="9" class="text-center py-4 text-muted small">Nenhum plano de amortização encontrado para este pedido.</td>
+                                <td colspan="5" class="text-center py-4 text-muted small">Nenhum plano de amortização encontrado para este registo.</td>
                             </tr>
                         }
                     </tbody>
@@ -195,7 +178,7 @@
             Histórico e Reimpressão de Recibos
         </h5>
         <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
-            <p class="text-muted small mb-0">Precisa de reemitir o recibo de um pagamento anterior efetuado para este crédito? Clique no botão abaixo para gerar o PDF a qualquer momento.</p>
+            <p class="text-muted small mb-0">Precisa de reemitir o recibo de um pagamento anterior efetuado para este registo? Clique no botão abaixo para gerar o PDF a qualquer momento.</p>
             <a asp-controller="Pedido" asp-action="GerarReciboPagamentoPdf" asp-route-pedidoId="@Model.Id" class="btn btn-outline-dark fw-semibold px-4" target="_blank">
                 <i class="fa-solid fa-file-pdf text-danger me-2"></i> Imprimir Último Recibo Emitido
             </a>
@@ -220,48 +203,41 @@
                 let valorDeposito = parseFloat(inputValorDeposito.value) || 0;
                 let saldoDisponivel = valorDeposito;
                 let totalGeralDivida = 0;
+                let totalAlocado = 0;
 
                 linhas.forEach(linha => {
-                    let principal = parseFloat(linha.getAttribute("data-principal")) || 0;
-                    let juro = parseFloat(linha.getAttribute("data-juro")) || 0;
-                    let multa = parseFloat(linha.getAttribute("data-multa")) || 0;
+                    let capitalBase = parseFloat(linha.getAttribute("data-principal")) || 0;
+                    let juroBase = parseFloat(linha.getAttribute("data-juro")) || 0;
 
-                    let inputJuroPerdoar = linha.querySelector(".input-perdoar-juro");
-                    let inputMultaPerdoar = linha.querySelector(".input-perdoar-multa");
+                    let alocadoJuro = 0;
+                    let alocadoCapital = 0;
 
-                    let juroPerdoar = parseFloat(inputJuroPerdoar.value) || 0;
-                    let multaPerdoar = parseFloat(inputMultaPerdoar.value) || 0;
-
-                    let juroLiquido = Math.max(0, juro - juroPerdoar);
-                    let multaLiquida = Math.max(0, multa - multaPerdoar);
-
-                    let totalPrestacao = principal + juroLiquido + multaLiquida;
-                    totalGeralDivida += totalPrestacao;
-
-                    let alocadoMulta = 0, alocadoJuro = 0, alocadoPrincipal = 0;
-
+                    // 1.º abate o juro da prestação, depois o capital da prestação
                     if (saldoDisponivel > 0) {
-                        alocadoMulta = Math.min(saldoDisponivel, multaLiquida);
-                        saldoDisponivel -= alocadoMulta;
-                    }
-                    if (saldoDisponivel > 0) {
-                        alocadoJuro = Math.min(saldoDisponivel, juroLiquido);
+                        alocadoJuro = Math.min(saldoDisponivel, juroBase);
                         saldoDisponivel -= alocadoJuro;
                     }
                     if (saldoDisponivel > 0) {
-                        alocadoPrincipal = Math.min(saldoDisponivel, principal);
-                        saldoDisponivel -= alocadoPrincipal;
+                        alocadoCapital = Math.min(saldoDisponivel, capitalBase);
+                        saldoDisponivel -= alocadoCapital;
                     }
 
-                    let totalAlocadoLinha = alocadoMulta + alocadoJuro + alocadoPrincipal;
-                    linha.querySelector(".col-total-prestacao").innerText = formatarMT(totalPrestacao);
+                    let juroRestante = Math.max(0, juroBase - alocadoJuro);
+                    let capitalRestante = Math.max(0, capitalBase - alocadoCapital);
+                    let totalRestanteLinha = juroRestante + capitalRestante;
+
+                    totalGeralDivida += totalRestanteLinha;
+                    totalAlocado += (alocadoJuro + alocadoCapital);
+
+                    linha.querySelector(".col-capital-pendente").innerText = formatarMT(capitalRestante);
+                    linha.querySelector(".col-juro-pendente").innerText = formatarMT(juroRestante);
+                    linha.querySelector(".col-total-prestacao").innerText = formatarMT(totalRestanteLinha);
                 });
 
-                let alocadoTotal = valorDeposito - saldoDisponivel;
                 lblTotalDivida.innerText = formatarMT(totalGeralDivida);
-                lblTotalAlocado.innerText = formatarMT(alocadoTotal);
+                lblTotalAlocado.innerText = formatarMT(totalAlocado);
 
-                if (valorDeposito > 0 && alocadoTotal > 0) {
+                if (valorDeposito > 0 && totalAlocado > 0) {
                     btnConfirmarPagamento.removeAttribute("disabled");
                 } else {
                     btnConfirmarPagamento.setAttribute("disabled", "true");
@@ -269,10 +245,6 @@
             }
 
             inputValorDeposito.addEventListener("input", recalcularValores);
-            document.querySelectorAll(".input-perdoar-juro, .input-perdoar-multa").forEach(input => {
-                input.addEventListener("input", recalcularValores);
-            });
-
             recalcularValores();
         });
     </script>

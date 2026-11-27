@@ -20,36 +20,8 @@ namespace Analise.Models
         [StringLength(9, ErrorMessage = "O NUIT não pode exceder 9 caracteres")]
         public string Nuit { get; set; }
 
-        [DataType(DataType.Date)]
-        public DateTime? Aniversario { get; set; } // Mapeado a partir de Aniversario / DataNascimento
-
-        [StringLength(20)]
-        public string Genero { get; set; }
-
-        [StringLength(20)]
-        public string EstadoCivil { get; set; }
-
-        [StringLength(100)]
-        public string Naturalidade { get; set; }
-
         [StringLength(20)]
         public string TipoCliente { get; set; }
-
-        // --- DOCUMENTAÇÃO ---
-        [StringLength(50)]
-        public string Documento { get; set; } // Mapeado a partir de Documento / TipoDocumento
-
-        [StringLength(30)]
-        public string NrDocumento { get; set; }
-
-        [StringLength(100)]
-        public string LocalEmissao { get; set; }
-
-        [DataType(DataType.Date)]
-        public DateTime? Emissao { get; set; }
-
-        [DataType(DataType.Date)]
-        public DateTime? Validade { get; set; }
 
         // --- CONTATO E ENDEREÇO ---
         [Required(ErrorMessage = "Digite o contacto")]
@@ -67,29 +39,6 @@ namespace Analise.Models
         [Required(ErrorMessage = "Digite o endereço")]
         [StringLength(255)]
         public string Endereco { get; set; }
-
-        // --- DADOS PROFISSIONAIS ---
-        [StringLength(20)]
-        public string Profissao { get; set; }
-
-        [StringLength(50)]
-        public string Cargo { get; set; }
-
-        [StringLength(100)]
-        public string LocalTrabalho { get; set; }
-
-        // --- FILIAÇÃO E CÔNJUGE ---
-        [StringLength(100)]
-        public string Pai { get; set; }
-
-        [StringLength(100)]
-        public string Mae { get; set; }
-
-        [StringLength(100)]
-        public string? Conjuge { get; set; }
-
-        [StringLength(20)]
-        public string? TelefoneConjuge { get; set; }
 
         // --- CHAVES ESTRANGEIRAS E AUDITORIA ---
         public int? AgenciaId { get; set; }

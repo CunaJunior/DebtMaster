@@ -1,6 +1,6 @@
 ﻿@model Analise.Models.LoginModel
 @{
-    ViewData["Title"] = "Acesso - CredMaster";
+    ViewData["Title"] = "Acesso - DebtMaster";
     Layout = null; // Página autónoma sem o layout principal de dashboard
 }
 <!DOCTYPE html>
@@ -117,6 +117,36 @@
                     color: #fff;
                 }
 
+            .suporte-login-box {
+                margin-top: 22px;
+                padding-top: 14px;
+                border-top: 1px solid var(--sg-border);
+                font-size: 11.5px;
+                color: #5a6b82;
+                line-height: 1.5;
+            }
+
+            .suporte-item {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 6px;
+                margin-top: 6px;
+            }
+
+            .suporte-link {
+                color: var(--sg-text);
+                text-decoration: none;
+                font-weight: 600;
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+            }
+
+                .suporte-link:hover {
+                    color: var(--sg-green);
+                }
+
             @@media (max-width: 991px) {
                 .login-left {
                     display: none;
@@ -133,8 +163,8 @@
 
     <!-- BARRA SUPERIOR DE APOIO -->
     <div class="container-fluid py-3 px-4 d-flex justify-content-between align-items-center bg-white border-bottom">
-        <div class="fw-bold text-secondary" style="font-size: 15px;"><i class="fa-solid fa-shield-halved text-success me-2"></i>CredMaster</div>
-        <div class="text-secondary small"><i class="fa-solid fa-location-dot me-1 text-secondary"></i>Maputo</div>
+        <div class="fw-bold text-secondary" style="font-size: 15px;"><i class="fa-solid fa-shield-halved text-success me-2"></i>DebtMaster</div>
+        <div class="text-secondary small"><i class="fa-solid fa-location-dot me-1 text-secondary"></i>Zambézia</div>
     </div>
 
     <!-- CORPO DO LOGIN -->
@@ -146,17 +176,17 @@
                 <div>
                     <a href="#" class="sg-brand">
                         <i class="fa-solid fa-shield-halved"></i>
-                        <span>CredMaster</span>
+                        <span>DebtMaster</span>
                     </a>
                     <h2 class="fw-bold text-dark mb-2" style="font-size: 24px; line-height: 1.3;">Sua gestão simplificada.</h2>
-                    <p class="text-muted small mb-2">Plataforma inteligente para o controlo integrado de operações, crédito e acompanhamento de clientes.</p>
+                    <p class="text-muted small mb-2">Plataforma inteligente para o controlo integrado das dívidas.</p>
 
                     <!-- IMAGEM DA EQUIPA / ILUSTRAÇÃO -->
                     <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=600&q=80" alt="Equipa Cred" class="login-illustration" />
                 </div>
 
                 <div class="text-muted" style="font-size: 11px;">
-                    &copy; @DateTime.Now.Year Nael Consultoria Lda. Todos os direitos reservados.
+                    © @DateTime.Now.Year Nael Consultoria Lda - 866979539. Todos os direitos reservados.
                 </div>
             </div>
 
@@ -206,6 +236,23 @@
                         </a>
                     </div>
                 </form>
+
+                <!-- CONTACTOS DE SUPORTE -->
+                <div class="suporte-login-box">
+                    <div>Para qualquer suporte contacte os programadores da <strong>Nael Consultoria Lda</strong>:</div>
+                    <div class="suporte-item">
+                        <span class="fw-semibold text-dark">Xavier Cuna Junior</span>
+                        <a href="tel:+258866979539" class="suporte-link"><i class="fa-solid fa-phone text-primary"></i>866979539</a>
+                        <a href="https://wa.me/258866979539" target="_blank" rel="noopener noreferrer" class="suporte-link"><i class="fa-brands fa-whatsapp text-success"></i>WhatsApp</a>
+                        <a href="mailto:xjuniorcuna@gmail.com" class="suporte-link"><i class="fa-regular fa-envelope text-warning"></i>xjuniorcuna@gmail.com</a>
+                    </div>
+                    <div class="suporte-item">
+                        <span class="fw-semibold text-dark">Velma Sara</span>
+                        <a href="tel:+258866979538" class="suporte-link"><i class="fa-solid fa-phone text-primary"></i>866979538</a>
+                        <a href="https://wa.me/258866979538" target="_blank" rel="noopener noreferrer" class="suporte-link"><i class="fa-brands fa-whatsapp text-success"></i>WhatsApp</a>
+                        <a href="mailto:velma.frederico@gmail.com" class="suporte-link"><i class="fa-regular fa-envelope text-warning"></i>velma.frederico@gmail.com</a>
+                    </div>
+                </div>
             </div>
 
         </div>
@@ -219,5 +266,6 @@
     </footer>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script></body>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+</body>
 </html>
