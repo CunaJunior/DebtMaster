@@ -10,8 +10,8 @@ public class PadraoTimbradoComponent : IComponent
     private readonly Action<IContainer> _conteudoPrincipal;
 
     // Dados institucionais fixos da empresa
-    public static readonly string NomeEmpresa = "CredMaster Microcrédito E.I.";
-    public static readonly string RodapeTimbrado = "Bairro Agostinho Neto   -   Av. Moçambique   -   Cell: +258 846979539 / 866979539   -   Maputo - Moçambique";
+    public static readonly string NomeEmpresa = "Lamine Comercial E.I.";
+    public static readonly string RodapeTimbrado = "Bairro 3 de Fevereiro, Av.8 de Março - Mocuba - Zambézia - Cell: +258 863009637 | 845998387 - NUIT: 146710328";
 
     public PadraoTimbradoComponent(
         string tituloPagina,
