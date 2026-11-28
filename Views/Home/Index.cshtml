@@ -143,7 +143,7 @@
         <div class="gd-kpi-card gd-kpi-teal d-flex align-items-center gap-3">
             <div class="gd-kpi-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
             <div>
-                <div class="small opacity-90">Dívida Contraída</div>
+                <div class="small opacity-90">Dívida Contraída (Capital)</div>
                 <div class="fw-bold fs-4 mt-1">@totalContraido.ToString("N2") MT</div>
             </div>
         </div>
@@ -153,7 +153,7 @@
         <div class="gd-kpi-card gd-kpi-green d-flex align-items-center gap-3">
             <div class="gd-kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
             <div>
-                <div class="small opacity-90">Pago até à Data</div>
+                <div class="small opacity-90">Pago até à Data (Capital)</div>
                 <div class="fw-bold fs-4 mt-1">@pagoAteData.ToString("N2") MT</div>
             </div>
         </div>
@@ -163,7 +163,7 @@
         <div class="gd-kpi-card gd-kpi-orange d-flex align-items-center gap-3">
             <div class="gd-kpi-icon"><i class="fa-regular fa-clock"></i></div>
             <div>
-                <div class="small opacity-90">Em Atraso</div>
+                <div class="small opacity-90">Em Atraso (Capital)</div>
                 <div class="fw-bold fs-4 mt-1">@emAtraso.ToString("N2") MT</div>
             </div>
         </div>
@@ -206,19 +206,19 @@
             <div>
                 <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-circle-check text-success me-2"></i>Resumo Financeiro</h6>
                 <div class="d-flex justify-content-between py-2 border-bottom small">
-                    <span class="text-secondary">Dívida Contraída</span>
+                    <span class="text-secondary">Dívida Contraída (Capital)</span>
                     <span class="fw-bold text-dark">@totalContraido.ToString("N2") MT</span>
                 </div>
                 <div class="d-flex justify-content-between py-2 border-bottom small">
-                    <span class="text-secondary">Dívida Vigente</span>
+                    <span class="text-secondary">Dívida Vigente (Capital)</span>
                     <span class="fw-bold text-primary">@dividaVigente.ToString("N2") MT</span>
                 </div>
                 <div class="d-flex justify-content-between py-2 border-bottom small">
-                    <span class="text-secondary">Pagamentos Realizados</span>
+                    <span class="text-secondary">Pagamentos Realizados (Capital)</span>
                     <span class="fw-bold text-success">@pagoAteData.ToString("N2") MT</span>
                 </div>
                 <div class="d-flex justify-content-between py-2 small">
-                    <span class="text-secondary">Saldo em Aberto</span>
+                    <span class="text-secondary">Saldo em Aberto (Capital)</span>
                     <span class="fw-bold text-danger">@saldoEmAberto.ToString("N2") MT</span>
                 </div>
             </div>

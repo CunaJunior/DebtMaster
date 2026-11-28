@@ -210,7 +210,7 @@ namespace Debt.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("Taxa")
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18,6)");
 
                     b.Property<int>("TipoPrestacao")
                         .HasColumnType("integer");

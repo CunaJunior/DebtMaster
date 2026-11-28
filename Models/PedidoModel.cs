@@ -40,7 +40,7 @@ namespace Analise.Models
         [Required(ErrorMessage = "O prazo é obrigatório.")]
         public int Prazo { get; set; }
 
-        [Column(TypeName = "decimal(18,2)")]
+        [Column(TypeName = "decimal(18,6)")]
         [Required(ErrorMessage = "A taxa de juro é obrigatória.")]
         public decimal Taxa { get; set; }
 
